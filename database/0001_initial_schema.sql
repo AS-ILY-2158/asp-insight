@@ -3,7 +3,6 @@
 -- Designed for Cloudflare D1. Store timestamps as ISO-8601 UTC TEXT.
 -- Store booleans as INTEGER 0/1. Store flexible JSON payloads as validated TEXT.
 -- Do not store OAuth access/refresh tokens directly in these tables.
-PRAGMA foreign_keys = ON;
 
 -- 01. ORGANIZATION / USERS / ACCESS
 CREATE TABLE IF NOT EXISTS workspaces (
