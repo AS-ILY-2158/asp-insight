@@ -1,4 +1,3 @@
-
 const GOOGLE_REDIRECT_URI =
   "https://asp-insight.abdullahshahparacha.workers.dev/api/auth/google/callback";
 
