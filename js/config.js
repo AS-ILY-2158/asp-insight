@@ -1,654 +1,578 @@
-/* =========================================================
-   ASP INSIGHT — APPLICATION CONFIGURATION
+
+/* ============================================================
+   ASP INSIGHT
+   Core Application Configuration
    File: js/config.js
    Version: 1.0.0
-========================================================= */
+   ============================================================ */
 
-"use strict";
+'use strict';
 
-/* ---------------------------------------------------------
-   1. APPLICATION INFORMATION
---------------------------------------------------------- */
+/* ------------------------------------------------------------
+   1. APPLICATION IDENTITY
+------------------------------------------------------------ */
 
-const APP_CONFIG = Object.freeze({
-    name: "ASP INSIGHT",
-    fullName: "ASP Social Media Intelligence",
-    version: "1.0.0",
-    owner: "ASP Group of Businesses",
-    developer: "Abdullah Shah Paracha",
-    tagline: "Social Media Intelligence & Analytics",
+window.ASP_CONFIG = Object.freeze({
 
-    environment: "production",
+  APP: Object.freeze({
+    NAME: 'ASP INSIGHT',
+    FULL_NAME: 'ASP INSIGHT — Research, Analysis & Intelligence',
+    VERSION: '1.0.0',
+    ORGANIZATION: 'ASP GROUP',
+    DEVELOPER: 'ABDULLAH SHAH PARACHA',
+    TAGLINE: 'THE WORLD MAY END, BUT KNOWLEDGE NEVER ENDS.',
+    ENVIRONMENT: 'production',
+    DEFAULT_LANGUAGE: 'en',
+    DEFAULT_THEME: 'dark'
+  }),
 
-    timezone: "Asia/Karachi",
-    locale: "en-PK",
-    currency: "PKR",
-
-    dateFormat: "DD MMM YYYY",
-    timeFormat: "12h"
-});
-
-
-/* ---------------------------------------------------------
+/* ------------------------------------------------------------
    2. API CONFIGURATION
---------------------------------------------------------- */
+------------------------------------------------------------ */
 
-const API_CONFIG = Object.freeze({
+  API: Object.freeze({
+    BASE_URL: 'https://asp-insight.abdullahshahparacha.workers.dev',
+    PREFIX: '/api',
+    HEALTH: '/health',
+    REQUEST_TIMEOUT: 30000,
+    RETRY_ATTEMPTS: 2,
+    RETRY_DELAY: 1000,
+    CREDENTIALS: 'same-origin'
+  }),
 
-    baseURL:
-        "https://asp-insight.abdullahshahparacha.workers.dev",
+/* ------------------------------------------------------------
+   3. DATABASE CONFIGURATION
+------------------------------------------------------------ */
 
-    prefix: "/api",
+  DATABASE: Object.freeze({
+    NAME: 'aspinsight',
+    TYPE: 'D1',
+    EXPECTED_BINDING: 'DB',
+    REQUIRE_HEALTH_CHECK: true
+  }),
 
-    timeout: 30000,
+/* ------------------------------------------------------------
+   4. SUPPORTED PLATFORMS
+------------------------------------------------------------ */
 
-    retryAttempts: 2,
+  PLATFORMS: Object.freeze({
 
-    retryDelay: 1500,
+    FACEBOOK: Object.freeze({
+      ID: 'facebook',
+      NAME: 'Facebook',
+      COLOR: '#1877F2',
+      CONTENT_TYPES: [
+        'post',
+        'image',
+        'video',
+        'reel',
+        'story',
+        'live'
+      ],
+      ACTIVE: true
+    }),
 
-    headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-    },
+    INSTAGRAM: Object.freeze({
+      ID: 'instagram',
+      NAME: 'Instagram',
+      COLOR: '#E4405F',
+      CONTENT_TYPES: [
+        'post',
+        'image',
+        'reel',
+        'story',
+        'carousel',
+        'live'
+      ],
+      ACTIVE: true
+    }),
 
-    endpoints: {
-        health: "/health",
-        dashboard: "/dashboard",
+    YOUTUBE: Object.freeze({
+      ID: 'youtube',
+      NAME: 'YouTube',
+      COLOR: '#FF0033',
+      CONTENT_TYPES: [
+        'video',
+        'short',
+        'live'
+      ],
+      ACTIVE: true
+    }),
 
-        platforms: "/platforms",
-        accounts: "/accounts",
+    TIKTOK: Object.freeze({
+      ID: 'tiktok',
+      NAME: 'TikTok',
+      COLOR: '#25F4EE',
+      CONTENT_TYPES: [
+        'video',
+        'live'
+      ],
+      ACTIVE: true
+    })
 
-        content: "/content",
-        publications: "/publications",
+  }),
 
-        analytics: "/analytics",
-        metrics: "/metrics",
-        audience: "/audience",
-
-        reports: "/reports",
-        imports: "/imports",
-        exports: "/exports",
-
-        alerts: "/alerts",
-        notifications: "/notifications",
-
-        settings: "/settings",
-        users: "/users",
-        roles: "/roles",
-
-        auditLogs: "/audit-logs",
-        systemHealth: "/system/health"
-    }
-});
-
-
-/* ---------------------------------------------------------
-   3. SOCIAL MEDIA PLATFORMS
---------------------------------------------------------- */
-
-const PLATFORM_CONFIG = Object.freeze({
-
-    facebook: {
-        id: "facebook",
-        name: "Facebook",
-        shortName: "FB",
-        color: "#1877F2",
-        enabled: true,
-        contentTypes: [
-            "Posts",
-            "Reels",
-            "Stories",
-            "Videos",
-            "Live",
-            "Images",
-            "Carousels"
-        ]
-    },
-
-    instagram: {
-        id: "instagram",
-        name: "Instagram",
-        shortName: "IG",
-        color: "#E1306C",
-        enabled: true,
-        contentTypes: [
-            "Posts",
-            "Reels",
-            "Stories",
-            "Videos",
-            "Images",
-            "Carousels",
-            "Live"
-        ]
-    },
-
-    youtube: {
-        id: "youtube",
-        name: "YouTube",
-        shortName: "YT",
-        color: "#FF0033",
-        enabled: true,
-        contentTypes: [
-            "Videos",
-            "Shorts",
-            "Live",
-            "Community Posts"
-        ]
-    },
-
-    tiktok: {
-        id: "tiktok",
-        name: "TikTok",
-        shortName: "TT",
-        color: "#111111",
-        enabled: true,
-        contentTypes: [
-            "Videos",
-            "Stories",
-            "Live",
-            "Photo Posts"
-        ]
-    }
-});
-
-
-/* ---------------------------------------------------------
-   4. NAVIGATION CONFIGURATION
---------------------------------------------------------- */
-
-const NAVIGATION_CONFIG = Object.freeze({
-
-    main: [
-        {
-            id: "overview",
-            label: "Overview",
-            icon: "layout-dashboard",
-            route: "/overview"
-        },
-        {
-            id: "cross-platform",
-            label: "Cross-Platform Analytics",
-            icon: "chart-no-axes-combined",
-            route: "/cross-platform"
-        }
-    ],
-
-    platforms: [
-        {
-            id: "facebook",
-            label: "Facebook",
-            icon: "facebook",
-            route: "/facebook"
-        },
-        {
-            id: "instagram",
-            label: "Instagram",
-            icon: "instagram",
-            route: "/instagram"
-        },
-        {
-            id: "youtube",
-            label: "YouTube",
-            icon: "youtube",
-            route: "/youtube"
-        },
-        {
-            id: "tiktok",
-            label: "TikTok",
-            icon: "video",
-            route: "/tiktok"
-        }
-    ],
-
-    intelligence: [
-        {
-            id: "content",
-            label: "Content Library",
-            icon: "library",
-            route: "/content"
-        },
-        {
-            id: "performance",
-            label: "Content Performance",
-            icon: "chart-line",
-            route: "/performance"
-        },
-        {
-            id: "audience",
-            label: "Audience Intelligence",
-            icon: "users",
-            route: "/audience"
-        },
-        {
-            id: "competitors",
-            label: "Competitor Intelligence",
-            icon: "target",
-            route: "/competitors"
-        },
-        {
-            id: "publishing",
-            label: "Publishing Analysis",
-            icon: "calendar-clock",
-            route: "/publishing"
-        },
-        {
-            id: "recommendations",
-            label: "AI Recommendations",
-            icon: "brain-circuit",
-            route: "/recommendations"
-        }
-    ],
-
-    management: [
-        {
-            id: "reports",
-            label: "Reports",
-            icon: "file-chart-column",
-            route: "/reports"
-        },
-        {
-            id: "imports",
-            label: "Data Imports",
-            icon: "file-up",
-            route: "/imports"
-        },
-        {
-            id: "exports",
-            label: "Data Exports",
-            icon: "file-down",
-            route: "/exports"
-        },
-        {
-            id: "alerts",
-            label: "Alerts & Notifications",
-            icon: "bell",
-            route: "/alerts"
-        }
-    ],
-
-    administration: [
-        {
-            id: "accounts",
-            label: "Connected Accounts",
-            icon: "link",
-            route: "/accounts"
-        },
-        {
-            id: "users",
-            label: "User Management",
-            icon: "user-cog",
-            route: "/users"
-        },
-        {
-            id: "permissions",
-            label: "Roles & Permissions",
-            icon: "shield-check",
-            route: "/permissions"
-        },
-        {
-            id: "audit",
-            label: "Audit Logs",
-            icon: "clipboard-list",
-            route: "/audit"
-        },
-        {
-            id: "settings",
-            label: "Settings",
-            icon: "settings",
-            route: "/settings"
-        },
-        {
-            id: "system",
-            label: "System Health",
-            icon: "activity",
-            route: "/system"
-        }
-    ]
-});
-
-
-/* ---------------------------------------------------------
+/* ------------------------------------------------------------
    5. DATE RANGE OPTIONS
---------------------------------------------------------- */
+------------------------------------------------------------ */
 
-const DATE_RANGE_CONFIG = Object.freeze([
+  DATE_RANGES: Object.freeze([
+
+    { ID: '7d', LABEL: 'Last 7 Days', DAYS: 7 },
+    { ID: '30d', LABEL: 'Last 30 Days', DAYS: 30 },
+    { ID: '90d', LABEL: 'Last 90 Days', DAYS: 90 },
+    { ID: 'this-month', LABEL: 'This Month', TYPE: 'calendar-month' },
+    { ID: 'last-month', LABEL: 'Last Month', TYPE: 'previous-month' },
+    { ID: 'this-year', LABEL: 'This Year', TYPE: 'calendar-year' },
+    { ID: 'custom', LABEL: 'Custom Range', TYPE: 'custom' }
+
+  ]),
+
+/* ------------------------------------------------------------
+   6. CONTENT TYPES
+------------------------------------------------------------ */
+
+  CONTENT_TYPES: Object.freeze([
+
+    { ID: 'video', LABEL: 'Videos' },
+    { ID: 'short', LABEL: 'Shorts' },
+    { ID: 'reel', LABEL: 'Reels' },
+    { ID: 'story', LABEL: 'Stories' },
+    { ID: 'image', LABEL: 'Images' },
+    { ID: 'live', LABEL: 'Live' },
+    { ID: 'carousel', LABEL: 'Carousels' },
+    { ID: 'post', LABEL: 'Posts' }
+
+  ]),
+
+/* ------------------------------------------------------------
+   7. ROUTES
+------------------------------------------------------------ */
+
+  ROUTES: Object.freeze([
 
     {
-        id: "today",
-        label: "Today",
-        days: 1
+      ID: 'overview',
+      TITLE: 'Executive Overview',
+      DESCRIPTION: 'A consolidated view of your social media performance and intelligence.',
+      GROUP: 'Overview'
     },
 
     {
-        id: "yesterday",
-        label: "Yesterday",
-        days: 1
+      ID: 'cross-platform',
+      TITLE: 'Cross-Platform Analytics',
+      DESCRIPTION: 'Compare performance across all connected platforms.',
+      GROUP: 'Overview'
     },
 
     {
-        id: "7d",
-        label: "Last 7 Days",
-        days: 7
+      ID: 'performance',
+      TITLE: 'Performance Center',
+      DESCRIPTION: 'Analyze platform and content performance.',
+      GROUP: 'Overview'
     },
 
     {
-        id: "14d",
-        label: "Last 14 Days",
-        days: 14
+      ID: 'insights',
+      TITLE: 'Intelligence Insights',
+      DESCRIPTION: 'Explore evidence-based performance insights.',
+      GROUP: 'Overview'
     },
 
     {
-        id: "30d",
-        label: "Last 30 Days",
-        days: 30
+      ID: 'facebook',
+      TITLE: 'Facebook',
+      DESCRIPTION: 'Facebook account and performance intelligence.',
+      GROUP: 'Platforms'
     },
 
     {
-        id: "90d",
-        label: "Last 90 Days",
-        days: 90
+      ID: 'instagram',
+      TITLE: 'Instagram',
+      DESCRIPTION: 'Instagram account and performance intelligence.',
+      GROUP: 'Platforms'
     },
 
     {
-        id: "this-month",
-        label: "This Month",
-        days: null
+      ID: 'youtube',
+      TITLE: 'YouTube',
+      DESCRIPTION: 'YouTube channel and performance intelligence.',
+      GROUP: 'Platforms'
     },
 
     {
-        id: "last-month",
-        label: "Last Month",
-        days: null
+      ID: 'tiktok',
+      TITLE: 'TikTok',
+      DESCRIPTION: 'TikTok account and performance intelligence.',
+      GROUP: 'Platforms'
     },
 
     {
-        id: "this-quarter",
-        label: "This Quarter",
-        days: null
+      ID: 'content-library',
+      TITLE: 'Content Library',
+      DESCRIPTION: 'Manage and explore published content.',
+      GROUP: 'Content Intelligence'
     },
 
     {
-        id: "this-year",
-        label: "This Year",
-        days: null
+      ID: 'content-performance',
+      TITLE: 'Content Performance',
+      DESCRIPTION: 'Evaluate individual content performance.',
+      GROUP: 'Content Intelligence'
     },
 
     {
-        id: "custom",
-        label: "Custom Range",
-        days: null
+      ID: 'content-comparison',
+      TITLE: 'Content Comparison',
+      DESCRIPTION: 'Compare content across different periods and platforms.',
+      GROUP: 'Content Intelligence'
+    },
+
+    {
+      ID: 'content-calendar',
+      TITLE: 'Publishing Calendar',
+      DESCRIPTION: 'Review publishing activity and content schedules.',
+      GROUP: 'Content Intelligence'
+    },
+
+    {
+      ID: 'topics',
+      TITLE: 'Topics & Categories',
+      DESCRIPTION: 'Analyze content topics and categories.',
+      GROUP: 'Content Intelligence'
+    },
+
+    {
+      ID: 'audience-overview',
+      TITLE: 'Audience Overview',
+      DESCRIPTION: 'Understand your overall audience.',
+      GROUP: 'Audience Intelligence'
+    },
+
+    {
+      ID: 'demographics',
+      TITLE: 'Demographics',
+      DESCRIPTION: 'Explore available audience demographic data.',
+      GROUP: 'Audience Intelligence'
+    },
+
+    {
+      ID: 'geography',
+      TITLE: 'Geographic Analysis',
+      DESCRIPTION: 'Analyze audience geographic distribution.',
+      GROUP: 'Audience Intelligence'
+    },
+
+    {
+      ID: 'audience-activity',
+      TITLE: 'Audience Activity',
+      DESCRIPTION: 'Explore audience activity patterns.',
+      GROUP: 'Audience Intelligence'
+    },
+
+    {
+      ID: 'posting-intelligence',
+      TITLE: 'Posting Intelligence',
+      DESCRIPTION: 'Analyze publishing patterns and timing.',
+      GROUP: 'Strategy & Research'
+    },
+
+    {
+      ID: 'trend-analysis',
+      TITLE: 'Trend Analysis',
+      DESCRIPTION: 'Identify measurable content and performance trends.',
+      GROUP: 'Strategy & Research'
+    },
+
+    {
+      ID: 'growth-analysis',
+      TITLE: 'Growth Analysis',
+      DESCRIPTION: 'Evaluate audience and account growth.',
+      GROUP: 'Strategy & Research'
+    },
+
+    {
+      ID: 'recommendations',
+      TITLE: 'Recommendations',
+      DESCRIPTION: 'Review data-supported strategic recommendations.',
+      GROUP: 'Strategy & Research'
+    },
+
+    {
+      ID: 'experiments',
+      TITLE: 'Experiments',
+      DESCRIPTION: 'Manage and evaluate performance experiments.',
+      GROUP: 'Strategy & Research'
+    },
+
+    {
+      ID: 'reports',
+      TITLE: 'Reports Center',
+      DESCRIPTION: 'Generate and manage analytical reports.',
+      GROUP: 'Reporting & Data'
+    },
+
+    {
+      ID: 'data-import',
+      TITLE: 'Data Import',
+      DESCRIPTION: 'Import historical analytics data.',
+      GROUP: 'Reporting & Data'
+    },
+
+    {
+      ID: 'data-export',
+      TITLE: 'Data Export',
+      DESCRIPTION: 'Export available platform and analytics data.',
+      GROUP: 'Reporting & Data'
+    },
+
+    {
+      ID: 'data-quality',
+      TITLE: 'Data Quality',
+      DESCRIPTION: 'Monitor data completeness and reliability.',
+      GROUP: 'Reporting & Data'
+    },
+
+    {
+      ID: 'backup',
+      TITLE: 'Backup & Recovery',
+      DESCRIPTION: 'Manage backup and recovery operations.',
+      GROUP: 'Reporting & Data'
+    },
+
+    {
+      ID: 'connections',
+      TITLE: 'Account Connections',
+      DESCRIPTION: 'Manage supported social platform connections.',
+      GROUP: 'System Management'
+    },
+
+    {
+      ID: 'notifications',
+      TITLE: 'Notifications & Alerts',
+      DESCRIPTION: 'Review workspace notifications and alerts.',
+      GROUP: 'System Management'
+    },
+
+    {
+      ID: 'system-health',
+      TITLE: 'System Health',
+      DESCRIPTION: 'Monitor application and database health.',
+      GROUP: 'System Management'
+    },
+
+    {
+      ID: 'activity-logs',
+      TITLE: 'Activity Logs',
+      DESCRIPTION: 'Review recorded system activity.',
+      GROUP: 'System Management'
+    },
+
+    {
+      ID: 'security',
+      TITLE: 'Security Center',
+      DESCRIPTION: 'Review application security settings.',
+      GROUP: 'System Management'
+    },
+
+    {
+      ID: 'users',
+      TITLE: 'Users & Permissions',
+      DESCRIPTION: 'Manage users and access permissions.',
+      GROUP: 'System Management'
+    },
+
+    {
+      ID: 'settings',
+      TITLE: 'Settings',
+      DESCRIPTION: 'Configure application preferences.',
+      GROUP: 'System Management'
     }
-]);
 
+  ]),
 
-/* ---------------------------------------------------------
-   6. METRIC CONFIGURATION
---------------------------------------------------------- */
+/* ------------------------------------------------------------
+   8. APPLICATION DEFAULTS
+------------------------------------------------------------ */
 
-const METRIC_CONFIG = Object.freeze({
+  DEFAULTS: Object.freeze({
 
-    engagement: [
-        "likes",
-        "comments",
-        "shares",
-        "saves",
-        "engagement_rate"
-    ],
+    ROUTE: 'overview',
+    PLATFORM: 'all',
+    ACCOUNT: 'all',
+    CONTENT_TYPE: 'all',
+    DATE_RANGE: '30d',
+    THEME: 'dark',
+    PAGE_SIZE: 25,
+    MAX_PAGE_SIZE: 100
 
-    reach: [
-        "reach",
-        "impressions",
-        "unique_viewers"
-    ],
+  }),
 
-    video: [
-        "views",
-        "watch_time",
-        "average_view_duration",
-        "completion_rate"
-    ],
+/* ------------------------------------------------------------
+   9. STORAGE KEYS
+------------------------------------------------------------ */
 
-    audience: [
-        "followers",
-        "subscribers",
-        "follower_growth",
-        "audience_demographics"
-    ],
+  STORAGE: Object.freeze({
 
-    publishing: [
-        "published_content",
-        "posting_frequency",
-        "best_posting_time"
-    ]
-});
+    THEME: 'asp_insight_theme',
+    LAST_ROUTE: 'asp_insight_last_route',
+    FILTERS: 'asp_insight_filters',
+    SIDEBAR: 'asp_insight_sidebar',
+    LANGUAGE: 'asp_insight_language'
 
+  }),
 
-/* ---------------------------------------------------------
-   7. DATA AVAILABILITY STATUS
---------------------------------------------------------- */
+/* ------------------------------------------------------------
+   10. UI CONFIGURATION
+------------------------------------------------------------ */
 
-const DATA_STATUS = Object.freeze({
+  UI: Object.freeze({
 
-    available: {
-        id: "available",
-        label: "Available"
-    },
+    MOBILE_BREAKPOINT: 768,
+    TABLET_BREAKPOINT: 1024,
+    DESKTOP_BREAKPOINT: 1280,
 
-    noData: {
-        id: "no_data",
-        label: "No Data"
-    },
+    TOAST_DURATION: 4000,
+    ANIMATION_DURATION: 300,
 
-    importRequired: {
-        id: "import_required",
-        label: "Import Required"
-    },
+    SEARCH_MIN_LENGTH: 1,
+    SEARCH_DEBOUNCE: 250,
 
-    manualEntry: {
-        id: "manual_entry",
-        label: "Manual Entry Required"
-    },
+    MODAL_CLOSE_ON_ESCAPE: true,
+    SIDEBAR_CLOSE_ON_OUTSIDE_CLICK: true
 
-    permissionRequired: {
-        id: "permission_required",
-        label: "Permission Required"
-    },
+  }),
 
-    notAvailable: {
-        id: "not_available",
-        label: "Not Available"
-    },
+/* ------------------------------------------------------------
+   11. SYSTEM STATUS DEFINITIONS
+------------------------------------------------------------ */
 
-    temporarilyFailed: {
-        id: "temporarily_failed",
-        label: "Temporarily Failed"
-    }
-});
+  STATUS: Object.freeze({
 
+    CONNECTED: 'connected',
+    DISCONNECTED: 'disconnected',
+    PENDING: 'pending',
+    ERROR: 'error',
+    LOADING: 'loading',
+    AVAILABLE: 'available',
+    UNAVAILABLE: 'unavailable',
+    VERIFIED: 'verified',
+    PARTIAL: 'partial'
 
-/* ---------------------------------------------------------
-   8. STORAGE CONFIGURATION
---------------------------------------------------------- */
+  }),
 
-const STORAGE_CONFIG = Object.freeze({
+/* ------------------------------------------------------------
+   12. SECURITY DEFAULTS
+------------------------------------------------------------ */
 
-    prefix: "asp_insight_",
+  SECURITY: Object.freeze({
 
-    keys: {
-        theme: "asp_insight_theme",
-        sidebar: "asp_insight_sidebar",
-        dateRange: "asp_insight_date_range",
-        filters: "asp_insight_filters",
-        preferences: "asp_insight_preferences",
-        dashboardLayout: "asp_insight_dashboard_layout"
-    }
+    REQUIRE_HTTPS: true,
+    ALLOW_UNVERIFIED_DATA: false,
+    EXPOSE_SERVER_SECRETS: false,
+    STORE_ACCESS_TOKENS_IN_BROWSER: false
 
-});
+  }),
 
+/* ------------------------------------------------------------
+   13. FEATURE FLAGS
+------------------------------------------------------------ */
 
-/* ---------------------------------------------------------
-   9. USER INTERFACE DEFAULTS
---------------------------------------------------------- */
+  FEATURES: Object.freeze({
 
-const UI_CONFIG = Object.freeze({
+    GLOBAL_SEARCH: true,
+    THEME_SWITCHING: true,
+    RESPONSIVE_NAVIGATION: true,
+    DATA_EXPORT: true,
+    DATA_IMPORT: true,
+    NOTIFICATIONS: true,
+    ANALYTICS_DASHBOARD: true,
+    PLATFORM_CONNECTIONS: true,
+    DEMO_ANALYTICS: false
 
-    theme: "light",
-
-    sidebar: {
-        expanded: true,
-        width: 268,
-        collapsedWidth: 76
-    },
-
-    topbar: {
-        height: 72
-    },
-
-    pagination: {
-        defaultPage: 1,
-        defaultLimit: 25,
-        maxLimit: 100
-    },
-
-    charts: {
-        animation: true,
-        showLegend: true,
-        showGrid: true,
-        responsive: true
-    },
-
-    notifications: {
-        duration: 4500,
-        position: "top-right"
-    },
-
-    loading: {
-        minimumDuration: 300
-    }
-});
-
-
-/* ---------------------------------------------------------
-   10. FEATURE AVAILABILITY
---------------------------------------------------------- */
-
-const FEATURE_CONFIG = Object.freeze({
-
-    crossPlatformAnalytics: true,
-    contentLibrary: true,
-    audienceIntelligence: true,
-    contentPerformance: true,
-    publishingAnalysis: true,
-
-    dataImports: true,
-    dataExports: true,
-    customReports: true,
-
-    alerts: true,
-    notifications: true,
-
-    aiRecommendations: true,
-    competitorIntelligence: false,
-
-    multiUserManagement: true,
-    roleBasedPermissions: true,
-    auditLogs: true,
-
-    offlineMode: false
-});
-
-
-/* ---------------------------------------------------------
-   11. ERROR CONFIGURATION
---------------------------------------------------------- */
-
-const ERROR_CONFIG = Object.freeze({
-
-    messages: {
-        network: "Network connection failed.",
-        timeout: "The request timed out.",
-        server: "Server error. Please try again.",
-        unauthorized: "Authentication is required.",
-        forbidden: "You do not have permission.",
-        notFound: "Requested resource was not found.",
-        validation: "Please check the submitted information.",
-        unknown: "An unexpected error occurred."
-    }
+  })
 
 });
 
+/* ------------------------------------------------------------
+   14. CONFIGURATION HELPERS
+------------------------------------------------------------ */
 
-/* ---------------------------------------------------------
-   12. GLOBAL APPLICATION CONSTANTS
---------------------------------------------------------- */
+window.ASP_UTILS = Object.freeze({
 
-const APP_CONSTANTS = Object.freeze({
+  getPlatform(platformId) {
 
-    platforms: Object.keys(PLATFORM_CONFIG),
+    if (!platformId) return null;
 
-    defaultPlatform: "facebook",
+    return Object.values(window.ASP_CONFIG.PLATFORMS)
+      .find(platform => platform.ID === platformId) || null;
 
-    defaultDateRange: "30d",
+  },
 
-    defaultPageSize: 25,
+  getRoute(routeId) {
 
-    supportedImportFormats: [
-        "csv",
-        "xlsx",
-        "json"
-    ],
+    return window.ASP_CONFIG.ROUTES
+      .find(route => route.ID === routeId) || null;
 
-    supportedExportFormats: [
-        "csv",
-        "xlsx",
-        "json",
-        "pdf"
-    ],
+  },
 
-    maximumImportFileSize: 20 * 1024 * 1024,
+  getRouteTitle(routeId) {
 
-    maximumExportRecords: 100000
+    const route = this.getRoute(routeId);
+
+    return route ? route.TITLE : 'Executive Overview';
+
+  },
+
+  getApiUrl(endpoint = '') {
+
+    const config = window.ASP_CONFIG.API;
+
+    const base = config.BASE_URL.replace(/\/+$/, '');
+    const prefix = config.PREFIX.replace(/\/+$/, '');
+    const path = String(endpoint).replace(/^\/+/, '');
+
+    return path
+      ? `${base}${prefix}/${path}`
+      : `${base}${prefix}`;
+
+  },
+
+  getCurrentDate() {
+
+    return new Date().toISOString().split('T')[0];
+
+  },
+
+  formatNumber(value) {
+
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return '—';
+
+    return new Intl.NumberFormat('en-US').format(number);
+
+  },
+
+  isValidRoute(routeId) {
+
+    return window.ASP_CONFIG.ROUTES
+      .some(route => route.ID === routeId);
+
+  }
 
 });
 
-
-/* ---------------------------------------------------------
-   13. GLOBAL CONFIGURATION ACCESS
---------------------------------------------------------- */
-
-window.ASP_INSIGHT = Object.freeze({
-
-    APP: APP_CONFIG,
-
-    API: API_CONFIG,
-
-    PLATFORMS: PLATFORM_CONFIG,
-
-    NAVIGATION: NAVIGATION_CONFIG,
-
-    DATE_RANGES: DATE_RANGE_CONFIG,
-
-    METRICS: METRIC_CONFIG,
-
-    DATA_STATUS: DATA_STATUS,
-
-    STORAGE: STORAGE_CONFIG,
-
-    UI: UI_CONFIG,
-
-    FEATURES: FEATURE_CONFIG,
-
-    ERRORS: ERROR_CONFIG,
-
-    CONSTANTS: APP_CONSTANTS
-
-});
-
-
-/* ---------------------------------------------------------
-   CONFIGURATION INITIALIZED
---------------------------------------------------------- */
+/* ------------------------------------------------------------
+   15. INITIALIZATION CHECK
+------------------------------------------------------------ */
 
 console.info(
-    `${APP_CONFIG.name} v${APP_CONFIG.version} Configuration Loaded`
+  `[${window.ASP_CONFIG.APP.NAME}] Configuration loaded successfully.`,
+  {
+    version: window.ASP_CONFIG.APP.VERSION,
+    environment: window.ASP_CONFIG.APP.ENVIRONMENT,
+    platforms: Object.keys(window.ASP_CONFIG.PLATFORMS).length,
+    routes: window.ASP_CONFIG.ROUTES.length
+  }
 );
