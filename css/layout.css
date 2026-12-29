@@ -1,266 +1,359 @@
 
-/* =========================================
+/* =========================================================
    ASP INSIGHT — APPLICATION LAYOUT
-   ========================================= */
+   Version: 2.0
+   ========================================================= */
 
-#app {
+/* ---------- 1. APPLICATION SHELL ---------- */
+
+#app,
+.app,
+.app-shell {
   min-height: 100vh;
   width: 100%;
 }
 
-/* Main Application Shell */
 .app-shell {
   display: flex;
-  min-height: 100vh;
-  width: 100%;
+  position: relative;
   background: var(--color-bg);
 }
 
-/* Sidebar */
+.app-container {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+
+/* ---------- 2. SIDEBAR ---------- */
+
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  z-index: 100;
+  z-index: var(--z-sidebar);
   display: flex;
   flex-direction: column;
   width: var(--sidebar-width);
   height: 100vh;
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  transition:
-    width var(--transition-normal),
-    transform var(--transition-normal);
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--color-brand-primary);
+  color: var(--color-text-light);
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  transition: width var(--transition-normal),
+              transform var(--transition-normal);
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .sidebar-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: var(--topbar-height);
-  padding: 0 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sidebar-brand {
-  display: flex;
-  align-items: center;
   gap: 12px;
-  min-width: 0;
+  min-height: 82px;
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .sidebar-logo {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  background: var(--color-accent);
-  color: var(--color-primary);
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(200, 169, 107, 0.5);
   border-radius: var(--radius-md);
-  font-size: 18px;
-  font-weight: 800;
+  color: var(--color-brand-accent);
+  font-size: 17px;
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: -1px;
 }
 
-.sidebar-brand-text {
+.sidebar-brand {
   min-width: 0;
+  overflow: hidden;
 }
 
 .sidebar-brand-name {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  color: #FFFFFF;
+  font-size: 17px;
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
-.sidebar-brand-caption {
-  display: block;
+.sidebar-brand-subtitle {
   margin-top: 2px;
-  color: rgba(255, 255, 255, 0.48);
+  color: #B8B3A9;
   font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.17em;
+  white-space: nowrap;
 }
 
-/* Sidebar Navigation */
-.sidebar-nav {
+
+/* ---------- 3. SIDEBAR NAVIGATION ---------- */
+
+.sidebar-nav,
+.nav-menu {
   flex: 1;
-  overflow-y: auto;
-  padding: 22px 14px;
+  padding: 20px 12px;
 }
 
 .nav-section {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .nav-section-title {
   padding: 0 12px;
   margin-bottom: 10px;
-  color: rgba(255, 255, 255, 0.42);
+  color: #918D85;
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.13em;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.nav-item {
+.nav-item,
+.nav-link {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 43px;
-  padding: 0 12px;
-  color: rgba(255, 255, 255, 0.68);
-  border: 1px solid transparent;
+  padding: 10px 12px;
+  margin-bottom: 4px;
   border-radius: var(--radius-md);
+  color: #C7C3BB;
   font-size: 13px;
-  font-weight: 600;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast),
+              color var(--transition-fast);
 }
 
-.nav-item:hover {
+.nav-item:hover,
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.075);
   color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.07);
 }
 
-.nav-item.active {
-  color: #FFFFFF;
+.nav-item.active,
+.nav-link.active {
   background: rgba(200, 169, 107, 0.15);
-  border-color: rgba(200, 169, 107, 0.25);
+  color: var(--color-brand-accent-light);
+  font-weight: var(--font-weight-bold);
 }
 
-.nav-item-icon {
-  display: grid;
-  place-items: center;
-  width: 21px;
-  height: 21px;
+.nav-item.active::before,
+.nav-link.active::before {
+  content: "";
+  width: 3px;
+  height: 20px;
+  margin-left: -12px;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-accent);
+}
+
+.nav-item i,
+.nav-item svg,
+.nav-link i,
+.nav-link svg {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
-  font-size: 17px;
 }
 
-.nav-item-label {
-  flex: 1;
+.nav-item span,
+.nav-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.nav-item-badge {
+.nav-item .nav-badge,
+.nav-link .nav-badge {
+  margin-left: auto;
   padding: 2px 7px;
-  color: var(--color-accent);
-  background: rgba(200, 169, 107, 0.12);
-  border-radius: 20px;
+  border-radius: var(--radius-full);
+  background: rgba(200, 169, 107, 0.18);
+  color: var(--color-brand-accent-light);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
-/* Sidebar Footer */
+
+/* ---------- 4. SIDEBAR FOOTER ---------- */
+
 .sidebar-footer {
-  padding: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-.sidebar-profile {
+.sidebar-profile,
+.user-profile {
   display: flex;
   align-items: center;
   gap: 11px;
+  min-width: 0;
+  padding: 9px 6px;
 }
 
-.profile-avatar {
-  display: grid;
-  place-items: center;
+.profile-avatar,
+.user-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   width: 38px;
   height: 38px;
-  flex-shrink: 0;
-  color: var(--color-primary);
-  background: var(--color-accent);
-  border-radius: 50%;
+  border-radius: var(--radius-full);
+  background: rgba(200, 169, 107, 0.18);
+  color: var(--color-brand-accent-light);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
-.profile-details {
-  flex: 1;
+.profile-info,
+.user-info {
   min-width: 0;
+  overflow: hidden;
 }
 
-.profile-name {
+.profile-name,
+.user-name {
   overflow: hidden;
   color: #FFFFFF;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.profile-role {
-  margin-top: 2px;
-  color: rgba(255, 255, 255, 0.48);
+.profile-role,
+.user-role {
+  margin-top: 3px;
+  color: #A7A198;
   font-size: 10px;
 }
 
-/* Main Content Area */
-.main-area {
-  display: flex;
+
+/* ---------- 5. MAIN CONTENT ---------- */
+
+.main-content {
   flex: 1;
-  flex-direction: column;
   min-width: 0;
   min-height: 100vh;
   margin-left: var(--sidebar-width);
   transition: margin-left var(--transition-normal);
 }
 
-/* Topbar */
+.main-wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+.page-content {
+  width: 100%;
+  max-width: var(--content-max-width);
+  padding: var(--content-padding);
+  margin: 0 auto;
+}
+
+#page-content {
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* ---------- 6. TOPBAR ---------- */
+
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 80;
+  z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
+  width: 100%;
   min-height: var(--topbar-height);
-  padding: 0 32px;
-  background: rgba(255, 255, 255, 0.92);
+  padding: 12px var(--content-padding);
   border-bottom: 1px solid var(--color-border);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(247, 247, 245, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .topbar-left,
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
 }
 
 .topbar-title {
-  font-size: 17px;
-  font-weight: 750;
+  color: var(--color-brand-primary);
+  font-size: 18px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-tight);
 }
 
 .topbar-subtitle {
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--color-text-muted);
   font-size: 11px;
 }
 
-/* Page Container */
-.page-container {
-  width: 100%;
-  max-width: var(--content-max-width);
-  padding: 30px 32px 48px;
-  margin: 0 auto;
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
+
+
+/* ---------- 7. MENU TOGGLE ---------- */
+
+.menu-toggle,
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background var(--transition-fast),
+              border-color var(--transition-fast);
+}
+
+.menu-toggle:hover,
+.sidebar-toggle:hover {
+  border-color: var(--color-brand-accent);
+  background: var(--color-bg-secondary);
+}
+
+
+/* ---------- 8. PAGE HEADER ---------- */
 
 .page-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
   margin-bottom: 28px;
 }
 
@@ -269,9 +362,10 @@
 }
 
 .page-title {
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  color: var(--color-brand-primary);
+  font-size: 27px;
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: var(--letter-spacing-tight);
 }
 
 .page-description {
@@ -280,98 +374,210 @@
   font-size: 13px;
 }
 
-.page-actions {
+.page-header-actions {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-/* Content Sections */
-.content-section {
-  margin-bottom: 30px;
-}
 
-.section-header {
+/* ---------- 9. FILTER BAR ---------- */
+
+.filter-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-
-.section-title {
-  font-size: 17px;
-  font-weight: 750;
-}
-
-.section-description {
-  margin-top: 4px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-
-/* Global Filter Bar */
-.global-filters {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
-  padding: 15px 18px;
-  margin-bottom: 26px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  margin-bottom: 22px;
 }
 
 .filter-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-/* Mobile Navigation Overlay */
+.filter-item {
+  min-width: 130px;
+}
+
+
+/* ---------- 10. MOBILE SIDEBAR OVERLAY ---------- */
+
 .sidebar-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
-  visibility: hidden;
-  background: rgba(0, 0, 0, 0.48);
+  z-index: calc(var(--z-sidebar) - 1);
+  background: rgba(17, 17, 17, 0.48);
   opacity: 0;
-  transition:
-    opacity var(--transition-normal),
-    visibility var(--transition-normal);
+  visibility: hidden;
+  transition: opacity var(--transition-normal),
+              visibility var(--transition-normal);
 }
 
-.sidebar-overlay.active {
-  visibility: visible;
+.sidebar-overlay.active,
+.sidebar-overlay.show {
   opacity: 1;
+  visibility: visible;
 }
 
-/* Collapsed Sidebar */
-.app-shell.sidebar-collapsed .sidebar {
-  width: 78px;
+
+/* ---------- 11. COLLAPSED SIDEBAR ---------- */
+
+.sidebar.collapsed {
+  width: var(--sidebar-collapsed-width);
 }
 
-.app-shell.sidebar-collapsed .main-area {
-  margin-left: 78px;
-}
-
-.app-shell.sidebar-collapsed .sidebar-brand-text,
-.app-shell.sidebar-collapsed .nav-section-title,
-.app-shell.sidebar-collapsed .nav-item-label,
-.app-shell.sidebar-collapsed .nav-item-badge,
-.app-shell.sidebar-collapsed .profile-details {
+.sidebar.collapsed .sidebar-brand,
+.sidebar.collapsed .nav-section-title,
+.sidebar.collapsed .nav-item span,
+.sidebar.collapsed .nav-link span,
+.sidebar.collapsed .nav-badge,
+.sidebar.collapsed .profile-info {
   display: none;
 }
 
-.app-shell.sidebar-collapsed .sidebar-header,
-.app-shell.sidebar-collapsed .sidebar-profile {
+.sidebar.collapsed .sidebar-header {
   justify-content: center;
+  padding-inline: 10px;
 }
 
-.app-shell.sidebar-collapsed .nav-item {
+.sidebar.collapsed .nav-item,
+.sidebar.collapsed .nav-link {
   justify-content: center;
-  padding: 0;
+  padding-inline: 10px;
+}
+
+.sidebar.collapsed .nav-item.active::before,
+.sidebar.collapsed .nav-link.active::before {
+  display: none;
+}
+
+.main-content.sidebar-collapsed {
+  margin-left: var(--sidebar-collapsed-width);
+}
+
+
+/* ---------- 12. TABLET LAYOUT ---------- */
+
+@media (max-width: 1024px) {
+  .sidebar {
+    width: 250px;
+  }
+
+  .main-content {
+    margin-left: 250px;
+  }
+
+  .sidebar.collapsed {
+    width: var(--sidebar-collapsed-width);
+  }
+
+  .main-content.sidebar-collapsed {
+    margin-left: var(--sidebar-collapsed-width);
+  }
+}
+
+
+/* ---------- 13. MOBILE LAYOUT ---------- */
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: min(285px, 86vw);
+    transform: translateX(-105%);
+    box-shadow: var(--shadow-xl);
+  }
+
+  .sidebar.open,
+  .sidebar.active {
+    transform: translateX(0);
+  }
+
+  .sidebar.collapsed {
+    width: min(285px, 86vw);
+  }
+
+  .sidebar.collapsed .sidebar-brand,
+  .sidebar.collapsed .nav-section-title,
+  .sidebar.collapsed .nav-item span,
+  .sidebar.collapsed .nav-link span,
+  .sidebar.collapsed .nav-badge,
+  .sidebar.collapsed .profile-info {
+    display: initial;
+  }
+
+  .sidebar.collapsed .sidebar-header {
+    justify-content: flex-start;
+    padding-inline: 22px;
+  }
+
+  .sidebar.collapsed .nav-item,
+  .sidebar.collapsed .nav-link {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+
+  .main-content,
+  .main-content.sidebar-collapsed {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .topbar {
+    gap: 10px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-header-actions {
+    width: 100%;
+  }
+
+  .filter-bar {
+    align-items: stretch;
+  }
+}
+
+
+/* ---------- 14. SMALL MOBILE ---------- */
+
+@media (max-width: 480px) {
+  .topbar {
+    gap: 8px;
+  }
+
+  .topbar-title {
+    font-size: 16px;
+  }
+
+  .topbar-subtitle {
+    font-size: 10px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .page-title {
+    font-size: 23px;
+  }
+
+  .page-header {
+    margin-bottom: 20px;
+  }
+
+  .filter-group {
+    width: 100%;
+  }
+
+  .filter-item {
+    flex: 1;
+    min-width: 0;
+  }
 }
