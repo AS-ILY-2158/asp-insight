@@ -1,935 +1,891 @@
 
-/* =========================================================
-   ASP INSIGHT — DATA VISUALIZATION ENGINE
+/* ============================================================
+   ASP INSIGHT
+   Charts Engine
    File: js/charts.js
    Version: 1.0.0
-========================================================= */
+   ============================================================ */
 
-"use strict";
+'use strict';
 
+/* ------------------------------------------------------------
+   1. CHART ENGINE
+------------------------------------------------------------ */
 
 class ASPCharts {
 
-    constructor() {
+  constructor() {
 
-        this.instances = new Map();
+    this.initialized = false;
 
-        this.palette = [
-            "#C8A96B",
-            "#2B2B2B",
-            "#8A8A8A",
-            "#1877F2",
-            "#E1306C",
-            "#16A085",
-            "#8B5CF6"
-        ];
+    this.instances = new Map();
 
-        this.defaults = {
-            height: 280,
-            padding: 38,
-            animation: true,
-            showGrid: true,
-            showLegend: true,
-            showTooltip: true
-        };
+    this.defaults = {
 
-    }
+      height: 280,
 
+      padding: {
+        top: 20,
+        right: 20,
+        bottom: 42,
+        left: 48
+      },
 
-    /* -----------------------------------------------------
-       1. FORMATTERS
-    ----------------------------------------------------- */
+      gridLines: 4,
 
-    formatNumber(value) {
+      fontFamily: 'Manrope, sans-serif',
 
-        return new Intl.NumberFormat("en-US", {
-            maximumFractionDigits: 2
-        }).format(Number(value) || 0);
+      colors: [
+        '#C8A96B',
+        '#7C91B5',
+        '#6DAB91',
+        '#B58BC7',
+        '#D18B78',
+        '#7FA8B9'
+      ]
 
-    }
+    };
 
+  }
 
-    formatCompact(value) {
+/* ------------------------------------------------------------
+   2. UTILITIES
+------------------------------------------------------------ */
 
-        return new Intl.NumberFormat("en-US", {
-            notation: "compact",
-            maximumFractionDigits: 1
-        }).format(Number(value) || 0);
+  getElement(target) {
+
+    if (typeof target === 'string') {
+
+      return document.querySelector(target);
 
     }
 
+    if (target instanceof Element) {
 
-    formatPercent(value) {
-
-        return `${(Number(value) || 0).toFixed(1)}%`;
-
-    }
-
-
-    formatCurrency(value, currency = "PKR") {
-
-        return new Intl.NumberFormat("en-PK", {
-            style: "currency",
-            currency,
-            maximumFractionDigits: 0
-        }).format(Number(value) || 0);
+      return target;
 
     }
 
+    return null;
 
-    /* -----------------------------------------------------
-       2. SVG UTILITIES
-    ----------------------------------------------------- */
+  }
 
-    createSVG(tag, attributes = {}) {
+  createSVG(width, height) {
 
-        const element = document.createElementNS(
-            "http://www.w3.org/2000/svg",
-            tag
-        );
+    const svg = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'svg'
+    );
 
-        Object.entries(attributes).forEach(
-            ([key, value]) => {
-                element.setAttribute(key, String(value));
-            }
-        );
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
-        return element;
+    svg.setAttribute('width', '100%');
+
+    svg.setAttribute('height', '100%');
+
+    svg.setAttribute('role', 'img');
+
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+    return svg;
+
+  }
+
+  element(name, attributes = {}) {
+
+    const node = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      name
+    );
+
+    Object.entries(attributes).forEach(([key, value]) => {
+
+      if (value !== undefined && value !== null) {
+
+        node.setAttribute(key, String(value));
+
+      }
+
+    });
+
+    return node;
+
+  }
+
+  addText(svg, x, y, value, options = {}) {
+
+    const text = this.element('text', {
+
+      x,
+      y,
+
+      fill: options.color || 'currentColor',
+
+      'font-size': options.size || 10,
+
+      'font-family': this.defaults.fontFamily,
+
+      'text-anchor': options.anchor || 'middle',
+
+      'font-weight': options.weight || 500
+
+    });
+
+    text.textContent = String(value);
+
+    svg.appendChild(text);
+
+    return text;
+
+  }
+
+  getColors(options = {}) {
+
+    return options.colors || this.defaults.colors;
+
+  }
+
+  getThemeColors() {
+
+    const styles = getComputedStyle(
+      document.documentElement
+    );
+
+    return {
+
+      text: styles.getPropertyValue('--text-secondary').trim()
+        || '#999999',
+
+      grid: styles.getPropertyValue('--border-subtle').trim()
+        || '#343434',
+
+      background: styles.getPropertyValue('--surface-card').trim()
+        || '#202020'
+
+    };
+
+  }
+
+  validateData(data) {
+
+    return Array.isArray(data) &&
+      data.length > 0 &&
+      data.every(item => {
+
+        return item &&
+          typeof item === 'object' &&
+          Number.isFinite(Number(item.value));
+
+      });
+
+  }
+
+  showEmpty(container, message = 'No chart data available') {
+
+    container.replaceChildren();
+
+    const empty = document.createElement('div');
+
+    empty.className = 'chart-empty-state';
+
+    empty.textContent = message;
+
+    container.appendChild(empty);
+
+  }
+
+  prepare(container, width, height) {
+
+    container.replaceChildren();
+
+    container.classList.add('asp-chart-container');
+
+    const svg = this.createSVG(width, height);
+
+    container.appendChild(svg);
+
+    return svg;
+
+  }
+
+  register(id, type, container, data) {
+
+    this.instances.set(id, {
+
+      id,
+
+      type,
+
+      container,
+
+      data,
+
+      updatedAt: new Date().toISOString()
+
+    });
+
+  }
+
+/* ------------------------------------------------------------
+   3. BAR CHART
+------------------------------------------------------------ */
+
+  renderBarChart(target, data, options = {}) {
+
+    const container = this.getElement(target);
+
+    if (!container) return null;
+
+    if (!this.validateData(data)) {
+
+      this.showEmpty(container);
+
+      return null;
 
     }
 
+    const width = options.width || 640;
 
-    addText(svg, x, y, text, options = {}) {
+    const height = options.height || this.defaults.height;
 
-        const element = this.createSVG("text", {
-            x,
-            y,
-            fill: options.color || "#8A8A8A",
-            "font-size": options.size || 11,
-            "font-family": "Manrope, sans-serif",
-            "text-anchor": options.anchor || "middle"
-        });
+    const padding = {
+      ...this.defaults.padding,
+      ...(options.padding || {})
+    };
 
-        element.textContent = String(text ?? "");
+    const plotWidth = width - padding.left - padding.right;
 
-        svg.appendChild(element);
+    const plotHeight = height - padding.top - padding.bottom;
 
-        return element;
+    const maxValue = Math.max(
+      1,
+      ...data.map(item => Number(item.value))
+    );
 
-    }
+    const svg = this.prepare(container, width, height);
 
+    const theme = this.getThemeColors();
 
-    /* -----------------------------------------------------
-       3. CHART CONTAINER
-    ----------------------------------------------------- */
+    const colors = this.getColors(options);
 
-    createContainer(target, options = {}) {
+    const slotWidth = plotWidth / data.length;
 
-        const element = typeof target === "string"
-            ? document.querySelector(target)
-            : target;
+    const barWidth = Math.min(
+      options.barWidth || 38,
+      slotWidth * 0.65
+    );
 
-        if (!element) {
-            throw new Error("Chart container not found.");
+    const scaleMax = maxValue * 1.15;
+
+    for (let i = 0; i <= this.defaults.gridLines; i++) {
+
+      const y = padding.top +
+        plotHeight * (i / this.defaults.gridLines);
+
+      const line = this.element('line', {
+
+        x1: padding.left,
+
+        y1: y,
+
+        x2: width - padding.right,
+
+        y2: y,
+
+        stroke: theme.grid,
+
+        'stroke-width': 1
+
+      });
+
+      svg.appendChild(line);
+
+      const value = scaleMax *
+        (1 - i / this.defaults.gridLines);
+
+      this.addText(
+        svg,
+        padding.left - 8,
+        y + 3,
+        this.formatValue(value),
+        {
+          anchor: 'end',
+          color: theme.text,
+          size: 9
         }
-
-        element.replaceChildren();
-
-        const wrapper = document.createElement("div");
-
-        wrapper.className = "asp-chart-wrapper";
-
-        const svg = this.createSVG("svg", {
-            viewBox: `0 0 800 ${options.height || this.defaults.height}`,
-            width: "100%",
-            height: options.height || this.defaults.height,
-            role: "img",
-            "aria-label": options.label || "Analytics chart"
-        });
-
-        svg.style.overflow = "visible";
-
-        wrapper.appendChild(svg);
-
-        element.appendChild(wrapper);
-
-        this.instances.set(element, {
-            wrapper,
-            svg,
-            type: options.type || "chart"
-        });
-
-        return {
-            element,
-            wrapper,
-            svg
-        };
+      );
 
     }
 
+    data.forEach((item, index) => {
 
-    /* -----------------------------------------------------
-       4. GRID
-    ----------------------------------------------------- */
+      const value = Number(item.value);
 
-    drawGrid(svg, options = {}) {
+      const barHeight = (value / scaleMax) * plotHeight;
 
-        if (options.showGrid === false) {
-            return;
+      const x = padding.left +
+        slotWidth * index +
+        (slotWidth - barWidth) / 2;
+
+      const y = padding.top +
+        plotHeight -
+        barHeight;
+
+      const rect = this.element('rect', {
+
+        x,
+
+        y,
+
+        width: barWidth,
+
+        height: Math.max(0, barHeight),
+
+        rx: 5,
+
+        fill: item.color || colors[index % colors.length]
+
+      });
+
+      const title = this.element('title');
+
+      title.textContent =
+        `${item.label || 'Item'}: ${this.formatValue(value)}`;
+
+      rect.appendChild(title);
+
+      svg.appendChild(rect);
+
+      this.addText(
+        svg,
+        x + barWidth / 2,
+        height - 15,
+        item.label || '',
+        {
+          color: theme.text,
+          size: 9
         }
+      );
 
-        const width = 800;
-
-        const height = options.height || 280;
-
-        const padding = options.padding || 38;
-
-        const count = options.lines || 5;
-
-        for (let i = 0; i <= count; i++) {
-
-            const y =
-                padding +
-                ((height - padding * 2) / count) * i;
-
-            svg.appendChild(
-                this.createSVG("line", {
-                    x1: padding,
-                    y1: y,
-                    x2: width - padding,
-                    y2: y,
-                    stroke: "#E8E4DC",
-                    "stroke-width": 1,
-                    "stroke-dasharray": "4 5"
-                })
-            );
-
-        }
-
-    }
-
-
-    /* -----------------------------------------------------
-       5. LINE CHART
-    ----------------------------------------------------- */
-
-    line(target, datasets = [], options = {}) {
-
-        const config = {
-            ...this.defaults,
-            ...options
-        };
-
-        const { svg } = this.createContainer(
-            target,
-            {
-                ...config,
-                type: "line"
-            }
-        );
-
-        const width = 800;
-
-        const height = config.height;
-
-        const padding = config.padding;
-
-        this.drawGrid(svg, config);
-
-        const allValues = datasets.flatMap(
-            dataset => dataset.data.map(
-                point => Number(point.value) || 0
-            )
-        );
-
-        const max = Math.max(1, ...allValues);
-
-        const min = Math.min(0, ...allValues);
-
-        const range = max - min || 1;
-
-        const plotWidth = width - padding * 2;
-
-        const plotHeight = height - padding * 2;
-
-        datasets.forEach((dataset, datasetIndex) => {
-
-            const color =
-                dataset.color ||
-                this.palette[
-                    datasetIndex % this.palette.length
-                ];
-
-            const points = dataset.data.map(
-                (point, index) => {
-
-                    const x = padding +
-                        (
-                            index /
-                            Math.max(1, dataset.data.length - 1)
-                        ) * plotWidth;
-
-                    const y = padding +
-                        (
-                            (max - Number(point.value)) /
-                            range
-                        ) * plotHeight;
-
-                    return {
-                        x,
-                        y,
-                        label: point.label,
-                        value: Number(point.value) || 0
-                    };
-
-                }
-            );
-
-            if (!points.length) {
-                return;
-            }
-
-            const path = points.map(
-                (point, index) => {
-
-                    return `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`;
-
-                }
-            ).join(" ");
-
-            svg.appendChild(
-                this.createSVG("path", {
-                    d: path,
-                    fill: "none",
-                    stroke: color,
-                    "stroke-width": 3,
-                    "stroke-linecap": "round",
-                    "stroke-linejoin": "round"
-                })
-            );
-
-            points.forEach(point => {
-
-                const circle = this.createSVG("circle", {
-                    cx: point.x,
-                    cy: point.y,
-                    r: 4,
-                    fill: color,
-                    stroke: "#F7F7F5",
-                    "stroke-width": 2
-                });
-
-                circle.appendChild(
-                    this.createSVG("title")
-                );
-
-                circle.firstChild.textContent =
-                    `${point.label}: ${this.formatNumber(point.value)}`;
-
-                svg.appendChild(circle);
-
-            });
-
-            if (config.showLegend !== false) {
-
-                this.addText(
-                    svg,
-                    width - padding - 60,
-                    18 + datasetIndex * 18,
-                    dataset.label || `Series ${datasetIndex + 1}`,
-                    {
-                        color,
-                        size: 11
-                    }
-                );
-
-            }
-
-            points.forEach(point => {
-
-                this.addText(
-                    svg,
-                    point.x,
-                    height - 10,
-                    point.label || "",
-                    {
-                        size: 10
-                    }
-                );
-
-            });
-
-        });
-
-        return svg;
-
-    }
-
-
-    /* -----------------------------------------------------
-       6. BAR CHART
-    ----------------------------------------------------- */
-
-    bar(target, data = [], options = {}) {
-
-        const config = {
-            ...this.defaults,
-            ...options
-        };
-
-        const { svg } = this.createContainer(
-            target,
-            {
-                ...config,
-                type: "bar"
-            }
-        );
-
-        const width = 800;
-
-        const height = config.height;
-
-        const padding = config.padding;
-
-        this.drawGrid(svg, config);
-
-        const max = Math.max(
-            1,
-            ...data.map(item => Number(item.value) || 0)
-        );
-
-        const plotWidth = width - padding * 2;
-
-        const plotHeight = height - padding * 2;
-
-        const slotWidth =
-            plotWidth / Math.max(1, data.length);
-
-        const barWidth = Math.min(
-            42,
-            slotWidth * 0.58
-        );
-
-        data.forEach((item, index) => {
-
-            const value = Math.max(
-                0,
-                Number(item.value) || 0
-            );
-
-            const barHeight =
-                (value / max) * plotHeight;
-
-            const x =
-                padding +
-                index * slotWidth +
-                (slotWidth - barWidth) / 2;
-
-            const y =
-                height - padding - barHeight;
-
-            const color =
-                item.color ||
-                config.color ||
-                this.palette[0];
-
-            const rect = this.createSVG("rect", {
-                x,
-                y,
-                width: barWidth,
-                height: barHeight,
-                rx: 5,
-                fill: color
-            });
-
-            const title = this.createSVG("title");
-
-            title.textContent =
-                `${item.label}: ${this.formatNumber(value)}`;
-
-            rect.appendChild(title);
-
-            svg.appendChild(rect);
-
-            this.addText(
-                svg,
-                x + barWidth / 2,
-                height - 10,
-                item.label || "",
-                {
-                    size: 10
-                }
-            );
-
-            if (config.showValues) {
-
-                this.addText(
-                    svg,
-                    x + barWidth / 2,
-                    Math.max(12, y - 8),
-                    this.formatCompact(value),
-                    {
-                        size: 10,
-                        color: "#2B2B2B"
-                    }
-                );
-
-            }
-
-        });
-
-        return svg;
-
-    }
-
-
-    /* -----------------------------------------------------
-       7. DONUT CHART
-    ----------------------------------------------------- */
-
-    donut(target, data = [], options = {}) {
-
-        const config = {
-            ...this.defaults,
-            ...options
-        };
-
-        const { svg } = this.createContainer(
-            target,
-            {
-                ...config,
-                type: "donut"
-            }
-        );
-
-        const centerX = 400;
-
-        const centerY = config.height / 2;
-
-        const radius = Math.min(
-            115,
-            config.height * 0.36
-        );
-
-        const thickness = 24;
-
-        const total = data.reduce(
-            (sum, item) =>
-                sum + Math.max(0, Number(item.value) || 0),
-            0
-        );
-
-        if (!total) {
-
-            this.addText(
-                svg,
-                centerX,
-                centerY,
-                "No Data",
-                {
-                    color: "#8A8A8A",
-                    size: 15
-                }
-            );
-
-            return svg;
-
-        }
-
-        let currentAngle = -Math.PI / 2;
-
-        data.forEach((item, index) => {
-
-            const value = Math.max(
-                0,
-                Number(item.value) || 0
-            );
-
-            const angle =
-                (value / total) * Math.PI * 2;
-
-            const endAngle =
-                currentAngle + angle;
-
-            const x1 =
-                centerX + radius * Math.cos(currentAngle);
-
-            const y1 =
-                centerY + radius * Math.sin(currentAngle);
-
-            const x2 =
-                centerX + radius * Math.cos(endAngle);
-
-            const y2 =
-                centerY + radius * Math.sin(endAngle);
-
-            const largeArc =
-                angle > Math.PI ? 1 : 0;
-
-            const path = [
-                `M ${x1} ${y1}`,
-                `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`
-            ].join(" ");
-
-            svg.appendChild(
-                this.createSVG("path", {
-                    d: path,
-                    fill: "none",
-                    stroke:
-                        item.color ||
-                        this.palette[index % this.palette.length],
-                    "stroke-width": thickness,
-                    "stroke-linecap": "butt"
-                })
-            );
-
-            currentAngle = endAngle;
-
-        });
+      if (options.showValues !== false) {
 
         this.addText(
-            svg,
-            centerX,
-            centerY - 5,
-            this.formatCompact(total),
-            {
-                color: "#2B2B2B",
-                size: 23
-            }
+          svg,
+          x + barWidth / 2,
+          Math.max(12, y - 7),
+          this.formatValue(value),
+          {
+            color: theme.text,
+            size: 9,
+            weight: 600
+          }
         );
 
-        this.addText(
-            svg,
-            centerX,
-            centerY + 17,
-            options.centerLabel || "Total",
-            {
-                size: 11
-            }
-        );
+      }
 
-        return svg;
+    });
+
+    const id = options.id || `bar-${Date.now()}`;
+
+    this.register(id, 'bar', container, data);
+
+    return svg;
+
+  }
+
+/* ------------------------------------------------------------
+   4. LINE CHART
+------------------------------------------------------------ */
+
+  renderLineChart(target, data, options = {}) {
+
+    const container = this.getElement(target);
+
+    if (!container) return null;
+
+    if (!this.validateData(data)) {
+
+      this.showEmpty(container);
+
+      return null;
 
     }
 
+    const width = options.width || 640;
 
-    /* -----------------------------------------------------
-       8. AREA CHART
-    ----------------------------------------------------- */
+    const height = options.height || this.defaults.height;
 
-    area(target, data = [], options = {}) {
+    const padding = {
+      ...this.defaults.padding,
+      ...(options.padding || {})
+    };
 
-        const config = {
-            ...this.defaults,
-            ...options
-        };
+    const plotWidth = width - padding.left - padding.right;
 
-        const { svg } = this.createContainer(
-            target,
-            {
-                ...config,
-                type: "area"
-            }
-        );
+    const plotHeight = height - padding.top - padding.bottom;
 
-        const width = 800;
+    const values = data.map(item => Number(item.value));
 
-        const height = config.height;
+    const maxValue = Math.max(1, ...values);
 
-        const padding = config.padding;
+    const minValue = Math.min(0, ...values);
 
-        this.drawGrid(svg, config);
+    const range = Math.max(1, maxValue - minValue);
 
-        if (!data.length) {
-            return svg;
+    const svg = this.prepare(container, width, height);
+
+    const theme = this.getThemeColors();
+
+    const color = options.color || this.defaults.colors[0];
+
+    for (let i = 0; i <= this.defaults.gridLines; i++) {
+
+      const y = padding.top +
+        plotHeight * (i / this.defaults.gridLines);
+
+      svg.appendChild(this.element('line', {
+
+        x1: padding.left,
+
+        y1: y,
+
+        x2: width - padding.right,
+
+        y2: y,
+
+        stroke: theme.grid,
+
+        'stroke-width': 1
+
+      }));
+
+      const value = maxValue -
+        range * (i / this.defaults.gridLines);
+
+      this.addText(
+        svg,
+        padding.left - 8,
+        y + 3,
+        this.formatValue(value),
+        {
+          anchor: 'end',
+          color: theme.text,
+          size: 9
         }
-
-        const max = Math.max(
-            1,
-            ...data.map(item => Number(item.value) || 0)
-        );
-
-        const plotWidth = width - padding * 2;
-
-        const plotHeight = height - padding * 2;
-
-        const points = data.map((item, index) => {
-
-            return {
-                x: padding +
-                    index /
-                    Math.max(1, data.length - 1) *
-                    plotWidth,
-
-                y: padding +
-                    (1 - Number(item.value) / max) *
-                    plotHeight,
-
-                label: item.label,
-                value: Number(item.value) || 0
-            };
-
-        });
-
-        const linePath = points.map(
-            (point, index) =>
-                `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`
-        ).join(" ");
-
-        const areaPath = [
-            linePath,
-            `L ${points[points.length - 1].x} ${height - padding}`,
-            `L ${points[0].x} ${height - padding}`,
-            "Z"
-        ].join(" ");
-
-        svg.appendChild(
-            this.createSVG("path", {
-                d: areaPath,
-                fill: config.fillColor || "#C8A96B",
-                opacity: 0.15
-            })
-        );
-
-        svg.appendChild(
-            this.createSVG("path", {
-                d: linePath,
-                fill: "none",
-                stroke: config.color || "#C8A96B",
-                "stroke-width": 3
-            })
-        );
-
-        return svg;
+      );
 
     }
 
+    const points = data.map((item, index) => {
 
-    /* -----------------------------------------------------
-       9. SPARKLINE
-    ----------------------------------------------------- */
+      const x = data.length === 1
+        ? padding.left + plotWidth / 2
+        : padding.left +
+          (index / (data.length - 1)) * plotWidth;
 
-    sparkline(target, values = [], options = {}) {
+      const y = padding.top +
+        plotHeight -
+        ((Number(item.value) - minValue) / range) * plotHeight;
 
-        const element = typeof target === "string"
-            ? document.querySelector(target)
-            : target;
+      return {
+        x,
+        y,
+        item
+      };
 
-        if (!element) {
-            throw new Error("Sparkline container not found.");
+    });
+
+    const pathData = points.map((point, index) => {
+
+      return `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`;
+
+    }).join(' ');
+
+    const path = this.element('path', {
+
+      d: pathData,
+
+      fill: 'none',
+
+      stroke: color,
+
+      'stroke-width': 2.5,
+
+      'stroke-linecap': 'round',
+
+      'stroke-linejoin': 'round'
+
+    });
+
+    svg.appendChild(path);
+
+    points.forEach(point => {
+
+      const circle = this.element('circle', {
+
+        cx: point.x,
+
+        cy: point.y,
+
+        r: 4,
+
+        fill: color,
+
+        stroke: theme.background,
+
+        'stroke-width': 2
+
+      });
+
+      const title = this.element('title');
+
+      title.textContent =
+        `${point.item.label || 'Point'}: ${this.formatValue(point.item.value)}`;
+
+      circle.appendChild(title);
+
+      svg.appendChild(circle);
+
+      this.addText(
+        svg,
+        point.x,
+        height - 15,
+        point.item.label || '',
+        {
+          color: theme.text,
+          size: 9
         }
+      );
 
-        const width = options.width || 120;
+    });
 
-        const height = options.height || 38;
+    const id = options.id || `line-${Date.now()}`;
 
-        const svg = this.createSVG("svg", {
-            viewBox: `0 0 ${width} ${height}`,
-            width: "100%",
-            height
-        });
+    this.register(id, 'line', container, data);
 
-        const max = Math.max(1, ...values);
+    return svg;
 
-        const min = Math.min(0, ...values);
+  }
 
-        const range = max - min || 1;
+/* ------------------------------------------------------------
+   5. DONUT CHART
+------------------------------------------------------------ */
 
-        const points = values.map((value, index) => {
+  renderDonutChart(target, data, options = {}) {
 
-            return {
-                x: index /
-                    Math.max(1, values.length - 1) *
-                    width,
+    const container = this.getElement(target);
 
-                y: height -
-                    ((value - min) / range) *
-                    (height - 6) - 3
-            };
+    if (!container) return null;
 
-        });
+    if (!this.validateData(data)) {
 
-        const path = points.map(
-            (point, index) =>
-                `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`
-        ).join(" ");
+      this.showEmpty(container);
 
-        svg.appendChild(
-            this.createSVG("path", {
-                d: path,
-                fill: "none",
-                stroke: options.color || "#C8A96B",
-                "stroke-width": 2.5,
-                "stroke-linecap": "round",
-                "stroke-linejoin": "round"
-            })
-        );
-
-        element.replaceChildren(svg);
-
-        return svg;
+      return null;
 
     }
 
+    const total = data.reduce((sum, item) => {
 
-    /* -----------------------------------------------------
-       10. GAUGE CHART
-    ----------------------------------------------------- */
+      return sum + Math.max(0, Number(item.value));
 
-    gauge(target, value, options = {}) {
+    }, 0);
 
-        const config = {
-            min: 0,
-            max: 100,
-            height: 200,
-            color: "#C8A96B",
-            ...options
-        };
+    if (total <= 0) {
 
-        const { svg } = this.createContainer(
-            target,
-            {
-                height: config.height,
-                type: "gauge"
-            }
-        );
+      this.showEmpty(container);
 
-        const centerX = 400;
-
-        const centerY = config.height * 0.72;
-
-        const radius = 85;
-
-        const normalized = Math.max(
-            0,
-            Math.min(
-                1,
-                (value - config.min) /
-                (config.max - config.min)
-            )
-        );
-
-        const start = Math.PI;
-
-        const end = Math.PI +
-            normalized * Math.PI;
-
-        const arc = (angle1, angle2) => {
-
-            const x1 =
-                centerX + radius * Math.cos(angle1);
-
-            const y1 =
-                centerY + radius * Math.sin(angle1);
-
-            const x2 =
-                centerX + radius * Math.cos(angle2);
-
-            const y2 =
-                centerY + radius * Math.sin(angle2);
-
-            return [
-                `M ${x1} ${y1}`,
-                `A ${radius} ${radius} 0 0 1 ${x2} ${y2}`
-            ].join(" ");
-
-        };
-
-        svg.appendChild(
-            this.createSVG("path", {
-                d: arc(start, Math.PI * 2),
-                fill: "none",
-                stroke: "#E8E4DC",
-                "stroke-width": 15,
-                "stroke-linecap": "round"
-            })
-        );
-
-        svg.appendChild(
-            this.createSVG("path", {
-                d: arc(start, end),
-                fill: "none",
-                stroke: config.color,
-                "stroke-width": 15,
-                "stroke-linecap": "round"
-            })
-        );
-
-        this.addText(
-            svg,
-            centerX,
-            centerY - 15,
-            `${Number(value).toFixed(1)}%`,
-            {
-                color: "#2B2B2B",
-                size: 25
-            }
-        );
-
-        this.addText(
-            svg,
-            centerX,
-            centerY + 12,
-            config.label || "Performance",
-            {
-                size: 12
-            }
-        );
-
-        return svg;
+      return null;
 
     }
 
+    const width = options.width || 320;
 
-    /* -----------------------------------------------------
-       11. DESTROY CHART
-    ----------------------------------------------------- */
+    const height = options.height || 280;
 
-    destroy(target) {
+    const centerX = width / 2;
 
-        const element = typeof target === "string"
-            ? document.querySelector(target)
-            : target;
+    const centerY = height / 2;
 
-        if (!element) {
-            return;
+    const radius = Math.min(width, height) * 0.31;
+
+    const strokeWidth = options.strokeWidth || 24;
+
+    const circumference = 2 * Math.PI * radius;
+
+    const svg = this.prepare(container, width, height);
+
+    const colors = this.getColors(options);
+
+    const theme = this.getThemeColors();
+
+    let offset = 0;
+
+    data.forEach((item, index) => {
+
+      const value = Math.max(0, Number(item.value));
+
+      const percentage = value / total;
+
+      const dash = percentage * circumference;
+
+      const circle = this.element('circle', {
+
+        cx: centerX,
+
+        cy: centerY,
+
+        r: radius,
+
+        fill: 'none',
+
+        stroke: item.color || colors[index % colors.length],
+
+        'stroke-width': strokeWidth,
+
+        'stroke-dasharray': `${dash} ${circumference - dash}`,
+
+        'stroke-dashoffset': -offset,
+
+        transform: `rotate(-90 ${centerX} ${centerY})`
+
+      });
+
+      const title = this.element('title');
+
+      title.textContent =
+        `${item.label || 'Item'}: ${this.formatValue(value)} (${(percentage * 100).toFixed(1)}%)`;
+
+      circle.appendChild(title);
+
+      svg.appendChild(circle);
+
+      offset += dash;
+
+    });
+
+    this.addText(
+      svg,
+      centerX,
+      centerY - 3,
+      this.formatValue(total),
+      {
+        size: 23,
+        color: theme.text,
+        weight: 700
+      }
+    );
+
+    this.addText(
+      svg,
+      centerX,
+      centerY + 17,
+      options.centerLabel || 'Total',
+      {
+        size: 10,
+        color: theme.text
+      }
+    );
+
+    const legendY = height - 25;
+
+    const legendItems = Math.min(data.length, 4);
+
+    const legendWidth = width / legendItems;
+
+    data.slice(0, legendItems).forEach((item, index) => {
+
+      const x = legendWidth * index + 8;
+
+      svg.appendChild(this.element('rect', {
+
+        x,
+
+        y: legendY - 7,
+
+        width: 7,
+
+        height: 7,
+
+        rx: 2,
+
+        fill: item.color || colors[index % colors.length]
+
+      }));
+
+      this.addText(
+        svg,
+        x + 13,
+        legendY,
+        item.label || '',
+        {
+          anchor: 'start',
+          size: 8,
+          color: theme.text
         }
+      );
 
-        this.instances.delete(element);
+    });
 
-        element.replaceChildren();
+    const id = options.id || `donut-${Date.now()}`;
+
+    this.register(id, 'donut', container, data);
+
+    return svg;
+
+  }
+
+/* ------------------------------------------------------------
+   6. VALUE FORMATTING
+------------------------------------------------------------ */
+
+  formatValue(value) {
+
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return '0';
+
+    return new Intl.NumberFormat('en-US', {
+
+      notation: Math.abs(number) >= 100000
+        ? 'compact'
+        : 'standard',
+
+      maximumFractionDigits: 1
+
+    }).format(number);
+
+  }
+
+/* ------------------------------------------------------------
+   7. CHART UPDATE
+------------------------------------------------------------ */
+
+  updateChart(id, data, options = {}) {
+
+    const instance = this.instances.get(id);
+
+    if (!instance) {
+
+      console.warn(
+        `[ASP INSIGHT] Chart not found: ${id}`
+      );
+
+      return null;
 
     }
 
+    const methods = {
 
-    /* -----------------------------------------------------
-       12. DESTROY ALL CHARTS
-    ----------------------------------------------------- */
+      bar: this.renderBarChart.bind(this),
 
-    destroyAll() {
+      line: this.renderLineChart.bind(this),
 
-        this.instances.forEach(instance => {
-            instance.wrapper.remove();
-        });
+      donut: this.renderDonutChart.bind(this)
 
-        this.instances.clear();
+    };
 
-    }
+    const render = methods[instance.type];
+
+    if (!render) return null;
+
+    return render(
+      instance.container,
+      data,
+      {
+        ...options,
+        id
+      }
+    );
+
+  }
+
+/* ------------------------------------------------------------
+   8. REMOVE CHART
+------------------------------------------------------------ */
+
+  removeChart(id) {
+
+    const instance = this.instances.get(id);
+
+    if (!instance) return false;
+
+    instance.container.replaceChildren();
+
+    instance.container.classList.remove(
+      'asp-chart-container'
+    );
+
+    this.instances.delete(id);
+
+    return true;
+
+  }
+
+/* ------------------------------------------------------------
+   9. CLEAR ALL CHARTS
+------------------------------------------------------------ */
+
+  clearAll() {
+
+    this.instances.forEach(instance => {
+
+      instance.container.replaceChildren();
+
+    });
+
+    this.instances.clear();
+
+  }
+
+/* ------------------------------------------------------------
+   10. CHART DIAGNOSTICS
+------------------------------------------------------------ */
+
+  getDiagnostics() {
+
+    return {
+
+      initialized: this.initialized,
+
+      totalCharts: this.instances.size,
+
+      chartTypes: Array.from(
+        this.instances.values()
+      ).map(chart => chart.type),
+
+      timestamp: new Date().toISOString()
+
+    };
+
+  }
+
+/* ------------------------------------------------------------
+   11. INITIALIZATION
+------------------------------------------------------------ */
+
+  init() {
+
+    if (this.initialized) return;
+
+    this.initialized = true;
+
+    console.info(
+      '[ASP INSIGHT] Charts engine initialized.'
+    );
+
+  }
 
 }
 
+/* ------------------------------------------------------------
+   12. GLOBAL INSTANCE
+------------------------------------------------------------ */
 
-/* ---------------------------------------------------------
-   13. GLOBAL CHART INSTANCE
---------------------------------------------------------- */
+window.ASPCharts = ASPCharts;
 
 window.ASP_CHARTS = new ASPCharts();
 
-
-/* ---------------------------------------------------------
-   14. INITIALIZATION
---------------------------------------------------------- */
-
 console.info(
-    "ASP INSIGHT Data Visualization Engine Loaded"
+  '[ASP INSIGHT] Charts engine loaded.'
 );
