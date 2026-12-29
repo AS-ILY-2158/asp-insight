@@ -1,0 +1,14 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "asp-insight",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-29",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aspinsight",
+      "database_id": "771b9c53-b879-4a19-abca-cf5cbfa9b7f0"
+    }
+  ]
+}
