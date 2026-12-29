@@ -1,705 +1,675 @@
-/* =========================================================
-   ASP INSIGHT — APPLICATION ROUTER
+
+/* ============================================================
+   ASP INSIGHT
+   Application Routing System
    File: js/router.js
    Version: 1.0.0
-========================================================= */
+   ============================================================ */
 
-"use strict";
+'use strict';
 
-
-/* ---------------------------------------------------------
+/* ------------------------------------------------------------
    1. ROUTER CLASS
---------------------------------------------------------- */
+------------------------------------------------------------ */
 
 class ASPRouter {
 
-    constructor() {
+  constructor() {
 
-        this.routes = new Map();
+    this.routes = window.ASP_CONFIG.ROUTES;
 
-        this.currentRoute = null;
+    this.currentRoute = null;
 
-        this.previousRoute = null;
+    this.defaultRoute = window.ASP_CONFIG.DEFAULTS.ROUTE;
 
-        this.listeners = new Set();
+    this.initialContent = '';
 
-        this.initialized = false;
+    this.initialized = false;
 
-        this.basePath = "";
+    this.elements = {};
 
-        this.defaultRoute = "/overview";
+  }
 
-        this.notFoundRoute = "/404";
+/* ------------------------------------------------------------
+   2. DOM ELEMENT REFERENCES
+------------------------------------------------------------ */
 
-    }
+  cacheElements() {
 
+    this.elements = {
 
-    /* -----------------------------------------------------
-       2. ROUTE REGISTRATION
-    ----------------------------------------------------- */
+      pageTitle: document.getElementById('page-title'),
 
-    register(path, configuration = {}) {
+      pageDescription: document.getElementById('page-description'),
 
-        const normalizedPath =
-            this.normalizePath(path);
+      pageContent: document.getElementById('page-content'),
 
-        this.routes.set(
-            normalizedPath,
-            {
-                path: normalizedPath,
+      breadcrumb: document.getElementById('breadcrumb'),
 
-                title:
-                    configuration.title || "ASP INSIGHT",
+      sidebar: document.getElementById('sidebar'),
 
-                component:
-                    configuration.component || null,
+      sidebarOverlay: document.getElementById('sidebar-overlay'),
 
-                permission:
-                    configuration.permission || null,
+      navigation: document.querySelector('.sidebar-navigation'),
 
-                requiresAuth:
-                    configuration.requiresAuth ?? true,
+      liveRegion: document.getElementById('live-region')
 
-                metadata:
-                    configuration.metadata || {}
-            }
-        );
+    };
 
-        return this;
+  }
 
-    }
+/* ------------------------------------------------------------
+   3. ROUTE VALIDATION
+------------------------------------------------------------ */
 
+  getRoute(routeId) {
 
-    /* -----------------------------------------------------
-       3. REGISTER MULTIPLE ROUTES
-    ----------------------------------------------------- */
+    return this.routes.find(route => {
 
-    registerMany(routes = []) {
+      return route.ID === routeId;
 
-        routes.forEach(route => {
+    }) || null;
 
-            this.register(
-                route.path,
-                route
-            );
+  }
 
-        });
+  isValidRoute(routeId) {
 
-        return this;
+    return Boolean(this.getRoute(routeId));
+
+  }
+
+  normalizeRoute(routeId) {
+
+    if (!routeId || typeof routeId !== 'string') {
+
+      return this.defaultRoute;
 
     }
 
+    const normalized = routeId
+      .replace(/^#\/?/, '')
+      .trim()
+      .toLowerCase();
 
-    /* -----------------------------------------------------
-       4. PATH NORMALIZATION
-    ----------------------------------------------------- */
+    return this.isValidRoute(normalized)
+      ? normalized
+      : this.defaultRoute;
 
-    normalizePath(path) {
+  }
 
-        if (!path || typeof path !== "string") {
-            return "/";
-        }
+/* ------------------------------------------------------------
+   4. CURRENT URL ROUTE
+------------------------------------------------------------ */
 
-        let normalized = path.trim();
+  getRouteFromURL() {
 
-        if (!normalized.startsWith("/")) {
-            normalized = "/" + normalized;
-        }
+    const hash = window.location.hash;
 
-        normalized = normalized.replace(
-            /\/+/g,
-            "/"
-        );
+    if (!hash || hash === '#') {
 
-        if (
-            normalized.length > 1 &&
-            normalized.endsWith("/")
-        ) {
-            normalized = normalized.slice(0, -1);
-        }
-
-        return normalized;
+      return this.defaultRoute;
 
     }
 
+    return this.normalizeRoute(hash);
 
-    /* -----------------------------------------------------
-       5. GET CURRENT PATH
-    ----------------------------------------------------- */
+  }
 
-    getCurrentPath() {
+/* ------------------------------------------------------------
+   5. NAVIGATE TO ROUTE
+------------------------------------------------------------ */
 
-        return this.normalizePath(
-            window.location.pathname
-        );
+  navigate(routeId, options = {}) {
 
-    }
+    const normalizedRoute = this.normalizeRoute(routeId);
 
+    const route = this.getRoute(normalizedRoute);
 
-    /* -----------------------------------------------------
-       6. FIND ROUTE
-    ----------------------------------------------------- */
+    if (!route) {
 
-    resolve(path) {
-
-        const normalizedPath =
-            this.normalizePath(path);
-
-        const exactMatch =
-            this.routes.get(normalizedPath);
-
-        if (exactMatch) {
-            return exactMatch;
-        }
-
-        for (const route of this.routes.values()) {
-
-            const match = this.matchDynamicRoute(
-                route.path,
-                normalizedPath
-            );
-
-            if (match) {
-
-                return {
-                    ...route,
-                    params: match
-                };
-
-            }
-
-        }
-
-        return null;
+      return false;
 
     }
 
+    const currentHash = `#${normalizedRoute}`;
 
-    /* -----------------------------------------------------
-       7. DYNAMIC ROUTE MATCHING
-    ----------------------------------------------------- */
+    if (options.updateURL !== false) {
 
-    matchDynamicRoute(routePath, currentPath) {
+      if (window.location.hash !== currentHash) {
 
-        const routeParts =
-            routePath.split("/").filter(Boolean);
+        if (options.replace === true) {
 
-        const currentParts =
-            currentPath.split("/").filter(Boolean);
-
-        if (routeParts.length !== currentParts.length) {
-            return null;
-        }
-
-        const params = {};
-
-        for (
-            let index = 0;
-            index < routeParts.length;
-            index++
-        ) {
-
-            const routePart = routeParts[index];
-
-            const currentPart = currentParts[index];
-
-            if (routePart.startsWith(":")) {
-
-                const parameterName =
-                    routePart.slice(1);
-
-                params[parameterName] =
-                    decodeURIComponent(currentPart);
-
-                continue;
-
-            }
-
-            if (routePart !== currentPart) {
-                return null;
-            }
-
-        }
-
-        return params;
-
-    }
-
-
-    /* -----------------------------------------------------
-       8. NAVIGATE
-    ----------------------------------------------------- */
-
-    async navigate(path, options = {}) {
-
-        const normalizedPath =
-            this.normalizePath(path);
-
-        const route =
-            this.resolve(normalizedPath);
-
-        if (!route) {
-
-            if (normalizedPath !== this.notFoundRoute) {
-
-                return this.navigate(
-                    this.notFoundRoute,
-                    {
-                        replace: true
-                    }
-                );
-
-            }
-
-            return false;
-
-        }
-
-        const allowed =
-            await this.checkAccess(route);
-
-        if (!allowed) {
-
-            this.emit("access-denied", {
-                route
-            });
-
-            return false;
-
-        }
-
-        if (options.replace) {
-
-            window.history.replaceState(
-                {},
-                "",
-                normalizedPath
-            );
+          window.history.replaceState(
+            null,
+            '',
+            currentHash
+          );
 
         } else {
 
-            window.history.pushState(
-                {},
-                "",
-                normalizedPath
-            );
+          window.history.pushState(
+            null,
+            '',
+            currentHash
+          );
 
         }
 
-        await this.activate(route, options);
-
-        return true;
+      }
 
     }
 
+    this.render(normalizedRoute, options);
 
-    /* -----------------------------------------------------
-       9. ACTIVATE ROUTE
-    ----------------------------------------------------- */
+    return true;
 
-    async activate(route, options = {}) {
+  }
 
-        this.previousRoute =
-            this.currentRoute;
+/* ------------------------------------------------------------
+   6. PAGE RENDERING
+------------------------------------------------------------ */
 
-        this.currentRoute = route;
+  render(routeId, options = {}) {
 
-        document.title =
-            `${route.title} | ASP INSIGHT`;
+    const route = this.getRoute(routeId);
 
-        this.updateActiveNavigation(
-            route.path
-        );
+    if (!route) return;
 
-        this.emit("route-change", {
+    const previousRoute = this.currentRoute;
 
-            current: route,
+    this.currentRoute = routeId;
 
-            previous: this.previousRoute,
+    this.updatePageHeading(route);
 
-            options
+    this.updateBreadcrumb(route);
 
-        });
+    this.updateSidebar(routeId);
 
-        if (typeof route.component === "function") {
+    this.updateDocumentTitle(route);
 
-            const result =
-                await route.component({
-                    route,
-                    params: route.params || {},
-                    router: this
-                });
+    this.updatePageContent(route, options);
 
-            this.emit("route-rendered", {
-                route,
-                result
-            });
+    this.closeMobileNavigation();
+
+    this.announceNavigation(route);
+
+    this.saveLastRoute(routeId);
+
+    window.dispatchEvent(
+
+      new CustomEvent('asp:route-change', {
+
+        detail: {
+
+          routeId,
+
+          route,
+
+          previousRoute,
+
+          timestamp: new Date().toISOString()
 
         }
+
+      })
+
+    );
+
+  }
+
+/* ------------------------------------------------------------
+   7. PAGE HEADING
+------------------------------------------------------------ */
+
+  updatePageHeading(route) {
+
+    if (this.elements.pageTitle) {
+
+      this.elements.pageTitle.textContent = route.TITLE;
 
     }
 
+    if (this.elements.pageDescription) {
 
-    /* -----------------------------------------------------
-       10. ACCESS CONTROL HOOK
-    ----------------------------------------------------- */
-
-    async checkAccess(route) {
-
-        if (!route.requiresAuth) {
-            return true;
-        }
-
-        if (typeof window.ASP_AUTH === "undefined") {
-
-            /*
-             * Authentication service will be connected
-             * in a later development stage.
-             */
-
-            return true;
-
-        }
-
-        if (
-            typeof window.ASP_AUTH.isAuthenticated ===
-            "function"
-        ) {
-
-            const authenticated =
-                await window.ASP_AUTH.isAuthenticated();
-
-            if (!authenticated) {
-                return false;
-            }
-
-        }
-
-        if (
-            route.permission &&
-            typeof window.ASP_AUTH.hasPermission ===
-            "function"
-        ) {
-
-            return await window.ASP_AUTH.hasPermission(
-                route.permission
-            );
-
-        }
-
-        return true;
+      this.elements.pageDescription.textContent =
+        route.DESCRIPTION;
 
     }
 
+  }
 
-    /* -----------------------------------------------------
-       11. ACTIVE NAVIGATION
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   8. BREADCRUMB
+------------------------------------------------------------ */
 
-    updateActiveNavigation(path) {
+  updateBreadcrumb(route) {
 
-        const links = document.querySelectorAll(
-            "[data-route]"
-        );
+    const breadcrumb = this.elements.breadcrumb;
 
-        links.forEach(link => {
+    if (!breadcrumb) return;
 
-            const linkPath =
-                this.normalizePath(
-                    link.getAttribute("data-route")
-                );
+    breadcrumb.replaceChildren();
 
-            const isActive =
-                linkPath === path;
+    const workspace = document.createElement('span');
 
-            link.classList.toggle(
-                "active",
-                isActive
-            );
+    workspace.textContent = 'Workspace';
 
-            if (isActive) {
+    const separator = document.createElement('span');
 
-                link.setAttribute(
-                    "aria-current",
-                    "page"
-                );
+    separator.className = 'breadcrumb-separator';
 
-            } else {
+    separator.textContent = '/';
 
-                link.removeAttribute(
-                    "aria-current"
-                );
+    const current = document.createElement('strong');
 
-            }
+    current.textContent = route.TITLE;
 
-        });
+    breadcrumb.append(
+      workspace,
+      separator,
+      current
+    );
+
+  }
+
+/* ------------------------------------------------------------
+   9. SIDEBAR ACTIVE STATE
+------------------------------------------------------------ */
+
+  updateSidebar(routeId) {
+
+    const navigation = this.elements.navigation;
+
+    if (!navigation) return;
+
+    const links = navigation.querySelectorAll(
+      '.nav-item[data-route]'
+    );
+
+    links.forEach(link => {
+
+      const isActive = link.dataset.route === routeId;
+
+      link.classList.toggle('active', isActive);
+
+      if (isActive) {
+
+        link.setAttribute('aria-current', 'page');
+
+      } else {
+
+        link.removeAttribute('aria-current');
+
+      }
+
+    });
+
+  }
+
+/* ------------------------------------------------------------
+   10. DOCUMENT TITLE
+------------------------------------------------------------ */
+
+  updateDocumentTitle(route) {
+
+    document.title =
+      `${route.TITLE} — ${window.ASP_CONFIG.APP.NAME}`;
+
+  }
+
+/* ------------------------------------------------------------
+   11. PAGE CONTENT MANAGEMENT
+------------------------------------------------------------ */
+
+  updatePageContent(route, options = {}) {
+
+    const container = this.elements.pageContent;
+
+    if (!container) return;
+
+    if (route.ID === this.defaultRoute) {
+
+      this.restoreOverview();
+
+      return;
 
     }
 
+    this.renderPagePlaceholder(route);
 
-    /* -----------------------------------------------------
-       12. ROUTE EVENT SYSTEM
-    ----------------------------------------------------- */
+  }
 
-    on(eventName, callback) {
+/* ------------------------------------------------------------
+   12. RESTORE ORIGINAL OVERVIEW
+------------------------------------------------------------ */
 
-        if (typeof callback !== "function") {
-            return () => {};
-        }
+  restoreOverview() {
 
-        const listener = {
-            eventName,
-            callback
-        };
+    const container = this.elements.pageContent;
 
-        this.listeners.add(listener);
+    if (!container) return;
 
-        return () => {
-            this.listeners.delete(listener);
-        };
+    if (this.initialContent) {
+
+      container.innerHTML = this.initialContent;
 
     }
 
+  }
 
-    emit(eventName, payload = {}) {
+/* ------------------------------------------------------------
+   13. EMPTY PAGE TEMPLATE
+------------------------------------------------------------ */
 
-        this.listeners.forEach(listener => {
+  renderPagePlaceholder(route) {
 
-            if (listener.eventName === eventName) {
+    const container = this.elements.pageContent;
 
-                try {
+    if (!container) return;
 
-                    listener.callback(payload);
+    const section = document.createElement('section');
 
-                } catch (error) {
+    section.className = 'dashboard-section route-placeholder';
 
-                    console.error(
-                        "Router listener error:",
-                        error
-                    );
+    const card = document.createElement('div');
 
-                }
+    card.className = 'card empty-state route-empty-state';
 
-            }
+    const icon = document.createElement('div');
 
-        });
+    icon.className = 'empty-state-icon';
 
-    }
+    icon.innerHTML = '<span data-icon="layers"></span>';
 
+    const title = document.createElement('h2');
 
-    /* -----------------------------------------------------
-       13. BROWSER BACK / FORWARD
-    ----------------------------------------------------- */
+    title.textContent = route.TITLE;
 
-    handlePopState = async () => {
+    const description = document.createElement('p');
 
-        const path =
-            this.getCurrentPath();
+    description.textContent =
+      route.DESCRIPTION;
 
-        const route =
-            this.resolve(path);
+    const status = document.createElement('span');
 
-        if (route) {
+    status.className = 'badge badge-neutral';
 
-            const allowed =
-                await this.checkAccess(route);
+    status.textContent = 'MODULE INITIALIZATION PENDING';
 
-            if (allowed) {
+    const explanation = document.createElement('p');
 
-                await this.activate(route, {
-                    browserNavigation: true
-                });
+    explanation.className = 'route-placeholder-description';
 
-                return;
+    explanation.textContent =
+      'This module is registered in ASP INSIGHT. Its dedicated interface and data operations will be initialized as the application modules are implemented.';
 
-            }
+    card.append(
+      icon,
+      title,
+      description,
+      status,
+      explanation
+    );
 
-        }
+    section.appendChild(card);
 
-        await this.navigate(
-            this.defaultRoute,
-            {
-                replace: true
-            }
-        );
+    container.replaceChildren(section);
 
-    };
+    this.refreshIcons();
 
+  }
 
-    /* -----------------------------------------------------
-       14. LINK INTERCEPTION
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   14. ICON REFRESH
+------------------------------------------------------------ */
 
-    handleDocumentClick = event => {
+  refreshIcons() {
 
-        if (
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-        ) {
-            return;
-        }
+    if (
+      window.lucide &&
+      typeof window.lucide.createIcons === 'function'
+    ) {
 
-        const link =
-            event.target.closest("a[data-link]");
-
-        if (!link) {
-            return;
-        }
-
-        const href =
-            link.getAttribute("href");
-
-        if (
-            !href ||
-            href.startsWith("#") ||
-            link.hasAttribute("download") ||
-            link.target === "_blank"
-        ) {
-            return;
-        }
-
-        const destination =
-            new URL(href, window.location.origin);
-
-        if (
-            destination.origin !== window.location.origin
-        ) {
-            return;
-        }
-
-        event.preventDefault();
-
-        this.navigate(
-            destination.pathname +
-            destination.search +
-            destination.hash
-        );
-
-    };
-
-
-    /* -----------------------------------------------------
-       15. INITIALIZE ROUTER
-    ----------------------------------------------------- */
-
-    async init() {
-
-        if (this.initialized) {
-            return;
-        }
-
-        window.addEventListener(
-            "popstate",
-            this.handlePopState
-        );
-
-        document.addEventListener(
-            "click",
-            this.handleDocumentClick
-        );
-
-        this.initialized = true;
-
-        const currentPath =
-            this.getCurrentPath();
-
-        const route =
-            this.resolve(currentPath);
-
-        if (route) {
-
-            const allowed =
-                await this.checkAccess(route);
-
-            if (allowed) {
-
-                await this.activate(route, {
-                    initialLoad: true
-                });
-
-                return;
-
-            }
-
-        }
-
-        await this.navigate(
-            this.defaultRoute,
-            {
-                replace: true
-            }
-        );
+      window.lucide.createIcons();
 
     }
 
+  }
 
-    /* -----------------------------------------------------
-       16. DESTROY ROUTER
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   15. MOBILE NAVIGATION
+------------------------------------------------------------ */
 
-    destroy() {
+  closeMobileNavigation() {
 
-        window.removeEventListener(
-            "popstate",
-            this.handlePopState
-        );
+    const sidebar = this.elements.sidebar;
 
-        document.removeEventListener(
-            "click",
-            this.handleDocumentClick
-        );
+    const overlay = this.elements.sidebarOverlay;
 
-        this.listeners.clear();
+    if (sidebar) {
 
-        this.initialized = false;
+      sidebar.classList.remove('mobile-open');
 
     }
 
+    if (overlay) {
 
-    /* -----------------------------------------------------
-       17. ROUTE INFORMATION
-    ----------------------------------------------------- */
+      overlay.classList.remove('active');
 
-    getCurrentRoute() {
-
-        return this.currentRoute;
+      overlay.setAttribute('aria-hidden', 'true');
 
     }
 
+    document.body.classList.remove('sidebar-open');
 
-    getPreviousRoute() {
+  }
 
-        return this.previousRoute;
+/* ------------------------------------------------------------
+   16. ACCESSIBILITY ANNOUNCEMENT
+------------------------------------------------------------ */
+
+  announceNavigation(route) {
+
+    const liveRegion = this.elements.liveRegion;
+
+    if (!liveRegion) return;
+
+    liveRegion.textContent =
+      `Navigated to ${route.TITLE}.`;
+
+  }
+
+/* ------------------------------------------------------------
+   17. SAVE LAST ROUTE
+------------------------------------------------------------ */
+
+  saveLastRoute(routeId) {
+
+    try {
+
+      sessionStorage.setItem(
+        window.ASP_CONFIG.STORAGE.LAST_ROUTE,
+        routeId
+      );
+
+    } catch (error) {
+
+      console.warn(
+        '[ASP INSIGHT] Unable to save last route.',
+        error.message
+      );
 
     }
 
+  }
 
-    getAllRoutes() {
+/* ------------------------------------------------------------
+   18. RESTORE LAST ROUTE
+------------------------------------------------------------ */
 
-        return Array.from(
-            this.routes.values()
-        );
+  getLastRoute() {
+
+    try {
+
+      const savedRoute = sessionStorage.getItem(
+        window.ASP_CONFIG.STORAGE.LAST_ROUTE
+      );
+
+      if (this.isValidRoute(savedRoute)) {
+
+        return savedRoute;
+
+      }
+
+    } catch (error) {
+
+      console.warn(
+        '[ASP INSIGHT] Unable to restore last route.',
+        error.message
+      );
 
     }
+
+    return this.defaultRoute;
+
+  }
+
+/* ------------------------------------------------------------
+   19. NAVIGATION EVENT LISTENERS
+------------------------------------------------------------ */
+
+  bindEvents() {
+
+    window.addEventListener('hashchange', () => {
+
+      const routeId = this.getRouteFromURL();
+
+      this.navigate(routeId, {
+        updateURL: false
+      });
+
+    });
+
+    window.addEventListener('popstate', () => {
+
+      const routeId = this.getRouteFromURL();
+
+      this.navigate(routeId, {
+        updateURL: false
+      });
+
+    });
+
+    document.addEventListener('click', event => {
+
+      const link = event.target.closest('a[href^="#"]');
+
+      if (!link) return;
+
+      if (
+        link.target === '_blank' ||
+        link.hasAttribute('download')
+      ) {
+
+        return;
+
+      }
+
+      const href = link.getAttribute('href');
+
+      if (!href || href === '#') return;
+
+      const routeId = this.normalizeRoute(href);
+
+      if (!this.isValidRoute(routeId)) return;
+
+      event.preventDefault();
+
+      this.navigate(routeId);
+
+    });
+
+  }
+
+/* ------------------------------------------------------------
+   20. INITIALIZE ROUTER
+------------------------------------------------------------ */
+
+  init() {
+
+    if (this.initialized) return;
+
+    this.cacheElements();
+
+    if (!this.elements.pageContent) {
+
+      console.error(
+        '[ASP INSIGHT] Router initialization failed: page-content not found.'
+      );
+
+      return;
+
+    }
+
+    this.initialContent =
+      this.elements.pageContent.innerHTML;
+
+    this.bindEvents();
+
+    this.initialized = true;
+
+    const initialRoute = this.getRouteFromURL();
+
+    this.navigate(initialRoute, {
+      updateURL: false
+    });
+
+    console.info(
+      '[ASP INSIGHT] Router initialized successfully.',
+      {
+        routes: this.routes.length,
+        currentRoute: this.currentRoute
+      }
+    );
+
+  }
+
+/* ------------------------------------------------------------
+   21. ROUTER INFORMATION
+------------------------------------------------------------ */
+
+  getCurrentRoute() {
+
+    return this.getRoute(this.currentRoute);
+
+  }
+
+  getAllRoutes() {
+
+    return [...this.routes];
+
+  }
+
+  getRouteCount() {
+
+    return this.routes.length;
+
+  }
 
 }
 
+/* ------------------------------------------------------------
+   22. GLOBAL ROUTER INSTANCE
+------------------------------------------------------------ */
 
-/* ---------------------------------------------------------
-   18. GLOBAL ROUTER INSTANCE
---------------------------------------------------------- */
+window.ASPRouter = ASPRouter;
 
 window.ASP_ROUTER = new ASPRouter();
 
-
-/* ---------------------------------------------------------
-   19. INITIALIZATION MESSAGE
---------------------------------------------------------- */
+/* ------------------------------------------------------------
+   23. ROUTER INITIALIZATION
+------------------------------------------------------------ */
 
 console.info(
-    "ASP INSIGHT Application Router Initialized"
+  '[ASP INSIGHT] Routing system loaded.'
 );
