@@ -1,0 +1,665 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="application-name" content="ASP INSIGHT">
+  <meta name="description" content="A unified social media intelligence and analytics platform.">
+  <meta name="theme-color" content="#111318">
+
+  <title>ASP INSIGHT — Social Intelligence Platform</title>
+
+  <!-- Application Icons -->
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Application Styles -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div id="app" class="app-shell">
+
+    <!-- Mobile Navigation Overlay -->
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+
+      <div class="sidebar-brand">
+        <a href="#overview" class="brand-link" aria-label="ASP INSIGHT home">
+          <span class="brand-mark">A</span>
+          <span class="brand-copy">
+            <strong>ASP INSIGHT</strong>
+            <small>INTELLIGENCE PLATFORM</small>
+          </span>
+        </a>
+
+        <button class="icon-button sidebar-collapse-button"
+                id="sidebar-collapse"
+                type="button"
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar">
+          <span data-icon="panel-left-close"></span>
+        </button>
+      </div>
+
+      <div class="workspace-switcher">
+        <span class="workspace-avatar">AS</span>
+        <span class="workspace-details">
+          <strong>ASP Workspace</strong>
+          <small>Personal Intelligence</small>
+        </span>
+        <span class="workspace-chevron" data-icon="chevrons-up-down"></span>
+      </div>
+
+      <nav class="sidebar-navigation" aria-label="Platform navigation">
+
+        <div class="nav-section">
+          <span class="nav-section-label">OVERVIEW</span>
+
+          <a class="nav-item active" href="#overview" data-route="overview">
+            <span class="nav-icon" data-icon="layout-dashboard"></span>
+            <span>Executive Overview</span>
+          </a>
+
+          <a class="nav-item" href="#cross-platform" data-route="cross-platform">
+            <span class="nav-icon" data-icon="layers"></span>
+            <span>Cross-Platform Analytics</span>
+          </a>
+
+          <a class="nav-item" href="#performance" data-route="performance">
+            <span class="nav-icon" data-icon="chart-no-axes-combined"></span>
+            <span>Performance Center</span>
+          </a>
+
+          <a class="nav-item" href="#insights" data-route="insights">
+            <span class="nav-icon" data-icon="lightbulb"></span>
+            <span>Intelligence Insights</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-label">PLATFORMS</span>
+
+          <a class="nav-item" href="#facebook" data-route="facebook">
+            <span class="platform-indicator facebook"></span>
+            <span>Facebook</span>
+            <span class="nav-status" aria-label="Not connected"></span>
+          </a>
+
+          <a class="nav-item" href="#instagram" data-route="instagram">
+            <span class="platform-indicator instagram"></span>
+            <span>Instagram</span>
+            <span class="nav-status" aria-label="Not connected"></span>
+          </a>
+
+          <a class="nav-item" href="#youtube" data-route="youtube">
+            <span class="platform-indicator youtube"></span>
+            <span>YouTube</span>
+            <span class="nav-status" aria-label="Not connected"></span>
+          </a>
+
+          <a class="nav-item" href="#tiktok" data-route="tiktok">
+            <span class="platform-indicator tiktok"></span>
+            <span>TikTok</span>
+            <span class="nav-status" aria-label="Not connected"></span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-label">CONTENT INTELLIGENCE</span>
+
+          <a class="nav-item" href="#content-library" data-route="content-library">
+            <span class="nav-icon" data-icon="library"></span>
+            <span>Content Library</span>
+          </a>
+
+          <a class="nav-item" href="#content-performance" data-route="content-performance">
+            <span class="nav-icon" data-icon="chart-column"></span>
+            <span>Content Performance</span>
+          </a>
+
+          <a class="nav-item" href="#content-comparison" data-route="content-comparison">
+            <span class="nav-icon" data-icon="git-compare-arrows"></span>
+            <span>Content Comparison</span>
+          </a>
+
+          <a class="nav-item" href="#content-calendar" data-route="content-calendar">
+            <span class="nav-icon" data-icon="calendar-days"></span>
+            <span>Publishing Calendar</span>
+          </a>
+
+          <a class="nav-item" href="#topics" data-route="topics">
+            <span class="nav-icon" data-icon="tags"></span>
+            <span>Topics & Categories</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-label">AUDIENCE INTELLIGENCE</span>
+
+          <a class="nav-item" href="#audience-overview" data-route="audience-overview">
+            <span class="nav-icon" data-icon="users"></span>
+            <span>Audience Overview</span>
+          </a>
+
+          <a class="nav-item" href="#demographics" data-route="demographics">
+            <span class="nav-icon" data-icon="users-round"></span>
+            <span>Demographics</span>
+          </a>
+
+          <a class="nav-item" href="#geography" data-route="geography">
+            <span class="nav-icon" data-icon="globe"></span>
+            <span>Geographic Analysis</span>
+          </a>
+
+          <a class="nav-item" href="#audience-activity" data-route="audience-activity">
+            <span class="nav-icon" data-icon="activity"></span>
+            <span>Audience Activity</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-label">STRATEGY & RESEARCH</span>
+
+          <a class="nav-item" href="#posting-intelligence" data-route="posting-intelligence">
+            <span class="nav-icon" data-icon="clock"></span>
+            <span>Posting Intelligence</span>
+          </a>
+
+          <a class="nav-item" href="#trend-analysis" data-route="trend-analysis">
+            <span class="nav-icon" data-icon="trending-up"></span>
+            <span>Trend Analysis</span>
+          </a>
+
+          <a class="nav-item" href="#growth-analysis" data-route="growth-analysis">
+            <span class="nav-icon" data-icon="rocket"></span>
+            <span>Growth Analysis</span>
+          </a>
+
+          <a class="nav-item" href="#recommendations" data-route="recommendations">
+            <span class="nav-icon" data-icon="brain-circuit"></span>
+            <span>Recommendations</span>
+          </a>
+
+          <a class="nav-item" href="#experiments" data-route="experiments">
+            <span class="nav-icon" data-icon="flask-conical"></span>
+            <span>Experiments</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-label">REPORTING & DATA</span>
+
+          <a class="nav-item" href="#reports" data-route="reports">
+            <span class="nav-icon" data-icon="file-chart-column"></span>
+            <span>Reports Center</span>
+          </a>
+
+          <a class="nav-item" href="#data-import" data-route="data-import">
+            <span class="nav-icon" data-icon="file-up"></span>
+            <span>Data Import</span>
+          </a>
+
+          <a class="nav-item" href="#data-export" data-route="data-export">
+            <span class="nav-icon" data-icon="file-down"></span>
+            <span>Data Export</span>
+          </a>
+
+          <a class="nav-item" href="#data-quality" data-route="data-quality">
+            <span class="nav-icon" data-icon="database"></span>
+            <span>Data Quality</span>
+          </a>
+
+          <a class="nav-item" href="#backup" data-route="backup">
+            <span class="nav-icon" data-icon="archive"></span>
+            <span>Backup & Recovery</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-label">SYSTEM MANAGEMENT</span>
+
+          <a class="nav-item" href="#connections" data-route="connections">
+            <span class="nav-icon" data-icon="plug"></span>
+            <span>Account Connections</span>
+          </a>
+
+          <a class="nav-item" href="#notifications" data-route="notifications">
+            <span class="nav-icon" data-icon="bell"></span>
+            <span>Notifications & Alerts</span>
+          </a>
+
+          <a class="nav-item" href="#system-health" data-route="system-health">
+            <span class="nav-icon" data-icon="heart-pulse"></span>
+            <span>System Health</span>
+          </a>
+
+          <a class="nav-item" href="#activity-logs" data-route="activity-logs">
+            <span class="nav-icon" data-icon="scroll-text"></span>
+            <span>Activity Logs</span>
+          </a>
+
+          <a class="nav-item" href="#security" data-route="security">
+            <span class="nav-icon" data-icon="shield-check"></span>
+            <span>Security Center</span>
+          </a>
+
+          <a class="nav-item" href="#users" data-route="users">
+            <span class="nav-icon" data-icon="user-round-cog"></span>
+            <span>Users & Permissions</span>
+          </a>
+
+          <a class="nav-item" href="#settings" data-route="settings">
+            <span class="nav-icon" data-icon="settings"></span>
+            <span>Settings</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-plan">
+          <span class="plan-icon" data-icon="shield"></span>
+          <div>
+            <strong>ASP INSIGHT</strong>
+            <small>Private Workspace</small>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>POWERED BY ASP GROUP</span>
+          <span>VERSION 1.0.0</span>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Main Application -->
+    <div class="main-shell">
+
+      <!-- Top Header -->
+      <header class="topbar">
+
+        <div class="topbar-left">
+          <button class="icon-button mobile-menu-button"
+                  id="mobile-menu"
+                  type="button"
+                  aria-label="Open navigation">
+            <span data-icon="menu"></span>
+          </button>
+
+          <div class="breadcrumb" id="breadcrumb">
+            <span>Workspace</span>
+            <span class="breadcrumb-separator">/</span>
+            <strong>Executive Overview</strong>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+
+          <button class="search-trigger"
+                  id="global-search-trigger"
+                  type="button"
+                  aria-label="Search">
+            <span data-icon="search"></span>
+            <span>Search anything...</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <button class="icon-button"
+                  id="theme-toggle"
+                  type="button"
+                  aria-label="Toggle theme"
+                  title="Toggle theme">
+            <span data-icon="sun-moon"></span>
+          </button>
+
+          <button class="icon-button notification-trigger"
+                  id="notification-trigger"
+                  type="button"
+                  aria-label="Notifications">
+            <span data-icon="bell"></span>
+            <span class="notification-indicator"></span>
+          </button>
+
+          <div class="topbar-divider"></div>
+
+          <button class="profile-trigger"
+                  id="profile-trigger"
+                  type="button"
+                  aria-label="Open profile menu">
+            <span class="profile-avatar">AS</span>
+            <span class="profile-info">
+              <strong>Administrator</strong>
+              <small>Super Admin</small>
+            </span>
+            <span data-icon="chevron-down"></span>
+          </button>
+
+        </div>
+      </header>
+
+      <!-- Global Filter Bar -->
+      <section class="global-filter-bar" aria-label="Global analytics filters">
+
+        <div class="filter-heading">
+          <span data-icon="sliders-horizontal"></span>
+          <strong>GLOBAL FILTERS</strong>
+        </div>
+
+        <div class="filter-controls">
+
+          <label class="filter-control">
+            <span>Platform</span>
+            <select id="filter-platform">
+              <option value="all">All Platforms</option>
+              <option value="facebook">Facebook</option>
+              <option value="instagram">Instagram</option>
+              <option value="youtube">YouTube</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </label>
+
+          <label class="filter-control">
+            <span>Account</span>
+            <select id="filter-account">
+              <option value="all">All Accounts</option>
+            </select>
+          </label>
+
+          <label class="filter-control">
+            <span>Content Type</span>
+            <select id="filter-content-type">
+              <option value="all">All Content</option>
+              <option value="video">Videos</option>
+              <option value="short">Shorts</option>
+              <option value="reel">Reels</option>
+              <option value="story">Stories</option>
+              <option value="image">Images</option>
+              <option value="live">Live</option>
+              <option value="carousel">Carousels</option>
+            </select>
+          </label>
+
+          <label class="filter-control">
+            <span>Date Range</span>
+            <select id="filter-date-range">
+              <option value="7d">Last 7 Days</option>
+              <option value="30d" selected>Last 30 Days</option>
+              <option value="90d">Last 90 Days</option>
+              <option value="this-month">This Month</option>
+              <option value="last-month">Last Month</option>
+              <option value="this-year">This Year</option>
+              <option value="custom">Custom Range</option>
+            </select>
+          </label>
+
+          <button class="filter-apply-button" id="apply-filters" type="button">
+            Apply
+          </button>
+
+          <button class="filter-reset-button" id="reset-filters" type="button">
+            Reset
+          </button>
+
+        </div>
+      </section>
+
+      <!-- Main Content -->
+      <main id="main-content" class="main-content" tabindex="-1">
+
+        <section class="page-heading" id="page-heading">
+
+          <div class="page-heading-copy">
+            <div class="eyebrow">
+              <span class="eyebrow-line"></span>
+              SOCIAL MEDIA INTELLIGENCE
+            </div>
+
+            <h1 id="page-title">Executive Overview</h1>
+
+            <p id="page-description">
+              A consolidated view of your social media performance and intelligence.
+            </p>
+          </div>
+
+          <div class="page-heading-actions">
+            <span class="data-status" id="data-status">
+              <span class="status-dot"></span>
+              Awaiting Data Integration
+            </span>
+
+            <button class="secondary-button" id="export-page" type="button">
+              <span data-icon="download"></span>
+              Export
+            </button>
+
+            <button class="primary-button" id="refresh-data" type="button">
+              <span data-icon="refresh-cw"></span>
+              Refresh Data
+            </button>
+          </div>
+
+        </section>
+
+        <!-- Dynamic Route Outlet -->
+        <div id="page-content" class="page-content">
+
+          <section class="welcome-panel">
+            <div class="welcome-copy">
+              <span class="welcome-label">ASP INSIGHT / WORKSPACE</span>
+              <h2>Your intelligence starts here.</h2>
+              <p>
+                Connect your social accounts or import your analytics data
+                to begin building a unified performance picture.
+              </p>
+            </div>
+
+            <div class="welcome-visual" aria-hidden="true">
+              <div class="visual-ring visual-ring-one"></div>
+              <div class="visual-ring visual-ring-two"></div>
+              <div class="visual-core">AS</div>
+            </div>
+          </section>
+
+          <section class="dashboard-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-overline">GETTING STARTED</span>
+                <h2>Workspace Setup</h2>
+                <p>Complete these steps to activate your intelligence workspace.</p>
+              </div>
+            </div>
+
+            <div class="setup-grid">
+
+              <article class="setup-card">
+                <span class="setup-card-icon" data-icon="plug"></span>
+                <span class="setup-card-number">01</span>
+                <h3>Connect Platforms</h3>
+                <p>Configure your Facebook, Instagram, YouTube and TikTok accounts.</p>
+                <a href="#connections" class="text-link">Manage connections <span data-icon="arrow-up-right"></span></a>
+              </article>
+
+              <article class="setup-card">
+                <span class="setup-card-icon" data-icon="file-up"></span>
+                <span class="setup-card-number">02</span>
+                <h3>Import Analytics</h3>
+                <p>Import available reports and historical performance data.</p>
+                <a href="#data-import" class="text-link">Import data <span data-icon="arrow-up-right"></span></a>
+              </article>
+
+              <article class="setup-card">
+                <span class="setup-card-icon" data-icon="chart-no-axes-combined"></span>
+                <span class="setup-card-number">03</span>
+                <h3>Explore Intelligence</h3>
+                <p>Analyze content, audience, performance and growth patterns.</p>
+                <a href="#insights" class="text-link">Explore insights <span data-icon="arrow-up-right"></span></a>
+              </article>
+
+            </div>
+          </section>
+
+          <section class="dashboard-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-overline">PLATFORM COVERAGE</span>
+                <h2>Connected Ecosystem</h2>
+                <p>Connection status of your social media platforms.</p>
+              </div>
+            </div>
+
+            <div class="platform-grid">
+
+              <article class="platform-card" data-platform="facebook">
+                <div class="platform-card-heading">
+                  <span class="platform-logo facebook-logo">f</span>
+                  <span class="platform-connection-status">Not Connected</span>
+                </div>
+                <h3>Facebook</h3>
+                <p>Pages, posts, videos and audience analytics.</p>
+                <a href="#facebook" class="text-link">Open platform <span data-icon="arrow-up-right"></span></a>
+              </article>
+
+              <article class="platform-card" data-platform="instagram">
+                <div class="platform-card-heading">
+                  <span class="platform-logo instagram-logo">◎</span>
+                  <span class="platform-connection-status">Not Connected</span>
+                </div>
+                <h3>Instagram</h3>
+                <p>Reels, stories, posts and audience analytics.</p>
+                <a href="#instagram" class="text-link">Open platform <span data-icon="arrow-up-right"></span></a>
+              </article>
+
+              <article class="platform-card" data-platform="youtube">
+                <div class="platform-card-heading">
+                  <span class="platform-logo youtube-logo">▶</span>
+                  <span class="platform-connection-status">Not Connected</span>
+                </div>
+                <h3>YouTube</h3>
+                <p>Videos, Shorts, channel and viewer analytics.</p>
+                <a href="#youtube" class="text-link">Open platform <span data-icon="arrow-up-right"></span></a>
+              </article>
+
+              <article class="platform-card" data-platform="tiktok">
+                <div class="platform-card-heading">
+                  <span class="platform-logo tiktok-logo">♪</span>
+                  <span class="platform-connection-status">Not Connected</span>
+                </div>
+                <h3>TikTok</h3>
+                <p>Videos, engagement and audience analytics.</p>
+                <a href="#tiktok" class="text-link">Open platform <span data-icon="arrow-up-right"></span></a>
+              </article>
+
+            </div>
+          </section>
+
+          <div class="demo-notice" role="note">
+            <span data-icon="info"></span>
+            <span>
+              No live analytics are displayed yet. Dashboard metrics will appear
+              only after verified data is connected or imported.
+            </span>
+          </div>
+
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <div>
+          <strong>ASP INSIGHT</strong>
+          <span>Social Media Intelligence Platform</span>
+        </div>
+
+        <div class="footer-meta">
+          <span>Designed & Developed by ABDULLAH SHAH PARACHA</span>
+          <span>© <span id="current-year">2026</span> ASP GROUP</span>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- Global Search / Command Palette -->
+  <dialog class="command-dialog" id="command-dialog" aria-label="Global search">
+    <div class="command-dialog-header">
+      <span data-icon="search"></span>
+      <input id="command-search" type="search"
+             placeholder="Search pages, tools and settings..."
+             autocomplete="off">
+      <kbd>ESC</kbd>
+    </div>
+    <div class="command-results" id="command-results">
+      <span class="command-empty">Search across ASP INSIGHT.</span>
+    </div>
+  </dialog>
+
+  <!-- Global Modal -->
+  <dialog class="app-dialog" id="app-dialog">
+    <div class="dialog-header">
+      <h2 id="dialog-title">Dialog</h2>
+      <button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">
+        <span data-icon="x"></span>
+      </button>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+    <div class="dialog-footer" id="dialog-footer"></div>
+  </dialog>
+
+  <!-- Notification Drawer -->
+  <aside class="notification-drawer" id="notification-drawer"
+         aria-label="Notifications" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <span class="section-overline">WORKSPACE ACTIVITY</span>
+        <h2>Notifications</h2>
+      </div>
+      <button class="icon-button" id="close-notifications"
+              type="button" aria-label="Close notifications">
+        <span data-icon="x"></span>
+      </button>
+    </div>
+    <div class="notification-list" id="notification-list">
+      <div class="notification-empty">
+        <span data-icon="bell-off"></span>
+        <strong>No notifications</strong>
+        <p>Your workspace notifications will appear here.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"
+       aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Accessibility Live Region -->
+  <div id="live-region" class="visually-hidden"
+       aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Application Scripts -->
+  <script src="assets/icons/lucide.min.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/router.js" defer></script>
+  <script src="js/components.js" defer></script>
+  <script src="js/charts.js" defer></script>
+  <script src="js/app.js" defer></script>
+
+</body>
+</html>
