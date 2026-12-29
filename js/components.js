@@ -1,1510 +1,1268 @@
 
-/* =========================================================
-   ASP INSIGHT — UI COMPONENTS ENGINE
+/* ============================================================
+   ASP INSIGHT
+   User Interface Components
    File: js/components.js
    Version: 1.0.0
-========================================================= */
+   ============================================================ */
 
-"use strict";
+'use strict';
 
-
-/* ---------------------------------------------------------
-   1. COMPONENT ENGINE
---------------------------------------------------------- */
+/* ------------------------------------------------------------
+   1. COMPONENT MANAGER
+------------------------------------------------------------ */
 
 class ASPComponents {
 
-    constructor() {
+  constructor() {
 
-        this.activeModals = new Map();
+    this.initialized = false;
 
-        this.activeDropdowns = new Set();
+    this.elements = {};
 
-        this.toastQueue = [];
+    this.toastCounter = 0;
 
-        this.toastContainer = null;
+    this.searchIndex = [];
 
-        this.modalContainer = null;
+    this.notifications = [];
 
-        this.initialized = false;
+    this.currentDialog = null;
 
-    }
+    this.searchTimer = null;
 
+  }
 
-    /* -----------------------------------------------------
-       2. HTML ESCAPING
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   2. DOM ELEMENT CACHE
+------------------------------------------------------------ */
 
-    escapeHTML(value) {
+  cacheElements() {
 
-        return String(value ?? "").replace(
-            /[&<>"']/g,
-            character => ({
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            })[character]
-        );
+    const ids = [
 
-    }
+      'sidebar',
+      'sidebar-overlay',
+      'sidebar-collapse',
+      'mobile-menu',
 
+      'theme-toggle',
 
-    /* -----------------------------------------------------
-       3. ELEMENT SELECTOR
-    ----------------------------------------------------- */
+      'global-search-trigger',
+      'command-dialog',
+      'command-search',
+      'command-results',
 
-    $(selector, parent = document) {
+      'app-dialog',
+      'dialog-title',
+      'dialog-body',
+      'dialog-footer',
 
-        return parent.querySelector(selector);
+      'notification-trigger',
+      'notification-drawer',
+      'close-notifications',
+      'notification-list',
 
-    }
+      'toast-container',
+      'live-region',
 
+      'filter-platform',
+      'filter-account',
+      'filter-content-type',
+      'filter-date-range',
+      'apply-filters',
+      'reset-filters',
 
-    $$(selector, parent = document) {
+      'refresh-data',
+      'export-page',
+      'profile-trigger',
+      'current-year'
 
-        return Array.from(
-            parent.querySelectorAll(selector)
-        );
+    ];
 
-    }
+    ids.forEach(id => {
 
+      this.elements[id] = document.getElementById(id);
 
-    /* -----------------------------------------------------
-       4. ELEMENT CREATOR
-    ----------------------------------------------------- */
+    });
 
-    createElement(tag, options = {}) {
+  }
 
-        const element =
-            document.createElement(tag);
+/* ------------------------------------------------------------
+   3. ICON RENDERING
+------------------------------------------------------------ */
 
-        if (options.className) {
-            element.className = options.className;
-        }
+  refreshIcons(container = document) {
 
-        if (options.id) {
-            element.id = options.id;
-        }
+    if (
+      window.lucide &&
+      typeof window.lucide.createIcons === 'function'
+    ) {
 
-        if (options.text !== undefined) {
-            element.textContent = options.text;
-        }
-
-        if (options.attributes) {
-
-            Object.entries(options.attributes).forEach(
-                ([name, value]) => {
-
-                    if (value !== null && value !== undefined) {
-
-                        element.setAttribute(
-                            name,
-                            String(value)
-                        );
-
-                    }
-
-                }
-            );
-
-        }
-
-        if (options.children) {
-
-            options.children.forEach(child => {
-
-                if (child instanceof Node) {
-                    element.appendChild(child);
-                }
-
-            });
-
-        }
-
-        return element;
+      window.lucide.createIcons({
+        root: container
+      });
 
     }
 
+  }
 
-    /* -----------------------------------------------------
-       5. INITIALIZATION
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   4. ACCESSIBILITY ANNOUNCEMENT
+------------------------------------------------------------ */
 
-    init() {
+  announce(message) {
 
-        if (this.initialized) {
-            return;
-        }
+    const region = this.elements['live-region'];
 
-        this.createToastContainer();
+    if (!region) return;
 
-        this.createModalContainer();
+    region.textContent = '';
 
-        this.bindGlobalEvents();
+    requestAnimationFrame(() => {
 
-        this.initialized = true;
+      region.textContent = String(message);
 
-        console.info(
-            "ASP INSIGHT Components Engine Initialized"
-        );
+    });
 
-    }
+  }
 
+/* ------------------------------------------------------------
+   5. TOAST NOTIFICATIONS
+------------------------------------------------------------ */
 
-    /* -----------------------------------------------------
-       6. TOAST CONTAINER
-    ----------------------------------------------------- */
+  toast(message, type = 'info', duration = 4000) {
 
-    createToastContainer() {
+    const container = this.elements['toast-container'];
 
-        let container = this.$(
-            "#asp-toast-container"
-        );
+    if (!container) return null;
 
-        if (!container) {
+    const allowedTypes = [
+      'success',
+      'error',
+      'warning',
+      'info'
+    ];
 
-            container = this.createElement(
-                "div",
-                {
-                    id: "asp-toast-container",
-                    className: "toast-container",
-                    attributes: {
-                        "aria-live": "polite",
-                        "aria-atomic": "false"
-                    }
-                }
-            );
+    const safeType = allowedTypes.includes(type)
+      ? type
+      : 'info';
 
-            document.body.appendChild(container);
+    this.toastCounter += 1;
 
-        }
+    const toast = document.createElement('div');
 
-        this.toastContainer = container;
+    toast.className = `toast toast-${safeType}`;
 
-    }
+    toast.dataset.toastId = String(this.toastCounter);
 
+    toast.setAttribute('role', 'status');
 
-    /* -----------------------------------------------------
-       7. TOAST NOTIFICATIONS
-    ----------------------------------------------------- */
+    const icon = document.createElement('span');
 
-    toast(message, type = "info", duration = 4500) {
+    icon.className = 'toast-icon';
 
-        if (!this.toastContainer) {
-            this.createToastContainer();
-        }
+    const iconNames = {
+      success: 'check-circle',
+      error: 'alert-circle',
+      warning: 'alert-triangle',
+      info: 'info'
+    };
 
-        const allowedTypes = [
-            "success",
-            "error",
-            "warning",
-            "info"
-        ];
+    icon.dataset.icon = iconNames[safeType];
 
-        if (!allowedTypes.includes(type)) {
-            type = "info";
-        }
+    const content = document.createElement('div');
 
-        const icons = {
-            success: "✓",
-            error: "×",
-            warning: "!",
-            info: "i"
-        };
+    content.className = 'toast-content';
 
-        const toast = this.createElement(
-            "div",
-            {
-                className: `toast toast-${type}`,
-                attributes: {
-                    role: type === "error"
-                        ? "alert"
-                        : "status"
-                }
-            }
-        );
+    content.textContent = String(message);
 
-        const icon = this.createElement(
-            "span",
-            {
-                className: "toast-icon",
-                text: icons[type]
-            }
-        );
+    const close = document.createElement('button');
 
-        const content = this.createElement(
-            "div",
-            {
-                className: "toast-content",
-                text: message
-            }
-        );
+    close.type = 'button';
 
-        const close = this.createElement(
-            "button",
-            {
-                className: "toast-close",
-                text: "×",
-                attributes: {
-                    type: "button",
-                    "aria-label": "Close notification"
-                }
-            }
-        );
+    close.className = 'toast-close';
 
-        close.addEventListener(
-            "click",
-            () => this.removeToast(toast)
-        );
+    close.setAttribute('aria-label', 'Dismiss notification');
 
-        toast.append(
-            icon,
-            content,
-            close
-        );
+    close.dataset.icon = 'x';
 
-        this.toastContainer.appendChild(toast);
+    close.addEventListener('click', () => {
 
-        requestAnimationFrame(() => {
-            toast.classList.add("show");
-        });
+      toast.remove();
 
-        const timeout = Math.max(
-            0,
-            Number(duration) || 0
-        );
+    });
 
-        if (timeout > 0) {
+    toast.append(icon, content, close);
 
-            toast._timeout = setTimeout(
-                () => this.removeToast(toast),
-                timeout
-            );
+    container.appendChild(toast);
 
-        }
+    this.refreshIcons(toast);
 
-        return toast;
+    this.announce(message);
+
+    const timeout = Math.max(1000, Number(duration) || 4000);
+
+    window.setTimeout(() => {
+
+      toast.remove();
+
+    }, timeout);
+
+    return toast;
+
+  }
+
+/* ------------------------------------------------------------
+   6. DIALOG MANAGEMENT
+------------------------------------------------------------ */
+
+  openDialog(options = {}) {
+
+    const dialog = this.elements['app-dialog'];
+
+    if (!dialog) {
+
+      this.toast('Dialog component is unavailable.', 'error');
+
+      return false;
 
     }
 
+    const title = this.elements['dialog-title'];
 
-    removeToast(toast) {
+    const body = this.elements['dialog-body'];
 
-        if (!toast || !toast.isConnected) {
-            return;
-        }
+    const footer = this.elements['dialog-footer'];
 
-        clearTimeout(toast._timeout);
+    if (title) {
 
-        toast.classList.remove("show");
-
-        setTimeout(() => {
-            toast.remove();
-        }, 250);
+      title.textContent = options.title || 'ASP INSIGHT';
 
     }
 
+    if (body) {
 
-    success(message, duration) {
-        return this.toast(message, "success", duration);
-    }
+      body.replaceChildren();
 
+      if (options.content instanceof Node) {
 
-    error(message, duration) {
-        return this.toast(message, "error", duration);
-    }
+        body.appendChild(options.content);
 
+      } else if (options.html) {
 
-    warning(message, duration) {
-        return this.toast(message, "warning", duration);
-    }
+        body.innerHTML = String(options.html);
 
+      } else {
 
-    info(message, duration) {
-        return this.toast(message, "info", duration);
-    }
+        const paragraph = document.createElement('p');
 
+        paragraph.textContent = options.message || '';
 
-    /* -----------------------------------------------------
-       8. MODAL CONTAINER
-    ----------------------------------------------------- */
+        body.appendChild(paragraph);
 
-    createModalContainer() {
-
-        let container = this.$(
-            "#asp-modal-container"
-        );
-
-        if (!container) {
-
-            container = this.createElement(
-                "div",
-                {
-                    id: "asp-modal-container",
-                    className: "modal-container"
-                }
-            );
-
-            document.body.appendChild(container);
-
-        }
-
-        this.modalContainer = container;
+      }
 
     }
 
+    if (footer) {
 
-    /* -----------------------------------------------------
-       9. OPEN MODAL
-    ----------------------------------------------------- */
+      footer.replaceChildren();
 
-    openModal(options = {}) {
+      if (options.footer instanceof Node) {
 
-        if (!this.modalContainer) {
-            this.createModalContainer();
-        }
+        footer.appendChild(options.footer);
 
-        const id = options.id ||
-            `modal-${Date.now()}-${Math.random()
-                .toString(36)
-                .slice(2, 8)}`;
-
-        if (this.activeModals.has(id)) {
-            return this.activeModals.get(id);
-        }
-
-        const overlay = this.createElement(
-            "div",
-            {
-                className: "modal-overlay"
-            }
-        );
-
-        const modal = this.createElement(
-            "section",
-            {
-                className: `modal ${options.size || "medium"}`,
-                attributes: {
-                    role: "dialog",
-                    "aria-modal": "true",
-                    "aria-labelledby": `${id}-title`
-                }
-            }
-        );
-
-        const header = this.createElement(
-            "header",
-            {
-                className: "modal-header"
-            }
-        );
-
-        const title = this.createElement(
-            "h2",
-            {
-                className: "modal-title",
-                id: `${id}-title`,
-                text: options.title || "Dialog"
-            }
-        );
-
-        const closeButton = this.createElement(
-            "button",
-            {
-                className: "modal-close",
-                text: "×",
-                attributes: {
-                    type: "button",
-                    "aria-label": "Close dialog"
-                }
-            }
-        );
-
-        const body = this.createElement(
-            "div",
-            {
-                className: "modal-body"
-            }
-        );
-
-        const footer = this.createElement(
-            "footer",
-            {
-                className: "modal-footer"
-            }
-        );
-
-        if (options.content instanceof Node) {
-
-            body.appendChild(options.content);
-
-        } else if (options.content !== undefined) {
-
-            body.textContent = String(options.content);
-
-        }
-
-        if (Array.isArray(options.actions)) {
-
-            options.actions.forEach(action => {
-
-                const button = this.button({
-                    label: action.label,
-                    variant: action.variant || "secondary",
-                    onClick: () => {
-
-                        if (typeof action.onClick === "function") {
-                            action.onClick();
-                        }
-
-                        if (action.close !== false) {
-                            this.closeModal(id);
-                        }
-
-                    }
-                });
-
-                footer.appendChild(button);
-
-            });
-
-        }
-
-        header.append(
-            title,
-            closeButton
-        );
-
-        modal.append(
-            header,
-            body
-        );
-
-        if (options.actions?.length) {
-            modal.appendChild(footer);
-        }
-
-        overlay.appendChild(modal);
-
-        this.modalContainer.appendChild(overlay);
-
-        const close = () => this.closeModal(id);
-
-        closeButton.addEventListener("click", close);
-
-        if (options.closeOnBackdrop !== false) {
-
-            overlay.addEventListener("click", event => {
-
-                if (event.target === overlay) {
-                    close();
-                }
-
-            });
-
-        }
-
-        this.activeModals.set(id, {
-            overlay,
-            modal,
-            close,
-            previousFocus: document.activeElement
-        });
-
-        requestAnimationFrame(() => {
-            overlay.classList.add("show");
-            modal.classList.add("show");
-            closeButton.focus();
-        });
-
-        return {
-            id,
-            overlay,
-            modal,
-            body,
-            footer,
-            close
-        };
+      }
 
     }
 
+    this.currentDialog = dialog;
 
-    /* -----------------------------------------------------
-       10. CLOSE MODAL
-    ----------------------------------------------------- */
+    if (!dialog.open) {
 
-    closeModal(id) {
+      dialog.showModal();
 
-        const instance =
-            this.activeModals.get(id);
+    }
 
-        if (!instance) {
-            return;
+    this.refreshIcons(dialog);
+
+    return true;
+
+  }
+
+  closeDialog() {
+
+    const dialog = this.elements['app-dialog'];
+
+    if (!dialog || !dialog.open) return;
+
+    dialog.close();
+
+    this.currentDialog = null;
+
+  }
+
+/* ------------------------------------------------------------
+   7. COMMAND PALETTE / GLOBAL SEARCH
+------------------------------------------------------------ */
+
+  buildSearchIndex() {
+
+    this.searchIndex = window.ASP_CONFIG.ROUTES.map(route => ({
+
+      id: route.ID,
+
+      title: route.TITLE,
+
+      description: route.DESCRIPTION,
+
+      group: route.GROUP
+
+    }));
+
+  }
+
+  openSearch() {
+
+    const dialog = this.elements['command-dialog'];
+
+    const input = this.elements['command-search'];
+
+    if (!dialog) return;
+
+    if (!dialog.open) {
+
+      dialog.showModal();
+
+    }
+
+    if (input) {
+
+      input.value = '';
+
+      this.renderSearchResults('');
+
+      window.setTimeout(() => input.focus(), 50);
+
+    }
+
+  }
+
+  closeSearch() {
+
+    const dialog = this.elements['command-dialog'];
+
+    if (dialog && dialog.open) {
+
+      dialog.close();
+
+    }
+
+  }
+
+  renderSearchResults(query) {
+
+    const container = this.elements['command-results'];
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const normalized = String(query)
+      .trim()
+      .toLowerCase();
+
+    if (!normalized) {
+
+      const empty = document.createElement('span');
+
+      empty.className = 'command-empty';
+
+      empty.textContent = 'Search across ASP INSIGHT.';
+
+      container.appendChild(empty);
+
+      return;
+
+    }
+
+    const results = this.searchIndex.filter(item => {
+
+      return [
+
+        item.title,
+        item.description,
+        item.group,
+        item.id
+
+      ].some(value => {
+
+        return value.toLowerCase().includes(normalized);
+
+      });
+
+    }).slice(0, 12);
+
+    if (!results.length) {
+
+      const empty = document.createElement('div');
+
+      empty.className = 'command-empty';
+
+      empty.textContent = 'No matching pages found.';
+
+      container.appendChild(empty);
+
+      return;
+
+    }
+
+    results.forEach(route => {
+
+      const button = document.createElement('button');
+
+      button.type = 'button';
+
+      button.className = 'command-result';
+
+      button.dataset.route = route.id;
+
+      const heading = document.createElement('strong');
+
+      heading.textContent = route.title;
+
+      const description = document.createElement('small');
+
+      description.textContent = route.group;
+
+      button.append(heading, description);
+
+      button.addEventListener('click', () => {
+
+        window.ASP_ROUTER.navigate(route.id);
+
+        this.closeSearch();
+
+      });
+
+      container.appendChild(button);
+
+    });
+
+  }
+
+/* ------------------------------------------------------------
+   8. THEME MANAGEMENT
+------------------------------------------------------------ */
+
+  getSavedTheme() {
+
+    try {
+
+      const saved = localStorage.getItem(
+        window.ASP_CONFIG.STORAGE.THEME
+      );
+
+      if (saved === 'light' || saved === 'dark') {
+
+        return saved;
+
+      }
+
+    } catch (error) {
+
+      console.warn(
+        '[ASP INSIGHT] Theme storage unavailable.',
+        error.message
+      );
+
+    }
+
+    return window.ASP_CONFIG.DEFAULTS.THEME;
+
+  }
+
+  applyTheme(theme, save = true) {
+
+    const safeTheme = theme === 'light'
+      ? 'light'
+      : 'dark';
+
+    document.documentElement.dataset.theme = safeTheme;
+
+    document.documentElement.style.colorScheme = safeTheme;
+
+    if (save) {
+
+      try {
+
+        localStorage.setItem(
+          window.ASP_CONFIG.STORAGE.THEME,
+          safeTheme
+        );
+
+      } catch (error) {
+
+        console.warn(
+          '[ASP INSIGHT] Unable to save theme.',
+          error.message
+        );
+
+      }
+
+    }
+
+    const button = this.elements['theme-toggle'];
+
+    if (button) {
+
+      button.setAttribute(
+        'aria-label',
+        safeTheme === 'dark'
+          ? 'Switch to light theme'
+          : 'Switch to dark theme'
+      );
+
+      button.title = safeTheme === 'dark'
+        ? 'Switch to light theme'
+        : 'Switch to dark theme';
+
+    }
+
+    window.dispatchEvent(
+
+      new CustomEvent('asp:theme-change', {
+
+        detail: {
+          theme: safeTheme
         }
 
-        instance.overlay.classList.remove("show");
+      })
 
-        instance.modal.classList.remove("show");
+    );
 
-        setTimeout(() => {
+    return safeTheme;
 
-            instance.overlay.remove();
+  }
 
-            if (instance.previousFocus?.isConnected) {
-                instance.previousFocus.focus();
-            }
+  toggleTheme() {
 
-        }, 250);
+    const current =
+      document.documentElement.dataset.theme || 'dark';
 
-        this.activeModals.delete(id);
+    const next = current === 'dark'
+      ? 'light'
+      : 'dark';
 
-    }
+    this.applyTheme(next);
 
+    this.toast(
+      `Theme changed to ${next}.`,
+      'success',
+      2000
+    );
 
-    closeAllModals() {
+    return next;
 
-        Array.from(
-            this.activeModals.keys()
-        ).forEach(id => {
-            this.closeModal(id);
-        });
+  }
 
-    }
+/* ------------------------------------------------------------
+   9. SIDEBAR MANAGEMENT
+------------------------------------------------------------ */
 
+  openSidebar() {
 
-    /* -----------------------------------------------------
-       11. BUTTON COMPONENT
-    ----------------------------------------------------- */
+    const sidebar = this.elements['sidebar'];
 
-    button(options = {}) {
+    const overlay = this.elements['sidebar-overlay'];
 
-        const button = this.createElement(
-            "button",
-            {
-                className: [
-                    "btn",
-                    `btn-${options.variant || "primary"}`,
-                    options.size ? `btn-${options.size}` : "",
-                    options.className || ""
-                ].filter(Boolean).join(" ")
-            }
-        );
+    if (!sidebar) return;
 
-        button.type = options.type || "button";
+    sidebar.classList.add('mobile-open');
 
-        button.disabled = Boolean(options.disabled);
+    if (overlay) {
 
-        if (options.icon) {
+      overlay.classList.add('active');
 
-            const icon = this.createElement(
-                "span",
-                {
-                    className: "btn-icon",
-                    text: options.icon
-                }
-            );
-
-            button.appendChild(icon);
-
-        }
-
-        const label = this.createElement(
-            "span",
-            {
-                className: "btn-label",
-                text: options.label || "Button"
-            }
-        );
-
-        button.appendChild(label);
-
-        if (typeof options.onClick === "function") {
-
-            button.addEventListener(
-                "click",
-                options.onClick
-            );
-
-        }
-
-        return button;
+      overlay.setAttribute('aria-hidden', 'false');
 
     }
 
+    document.body.classList.add('sidebar-open');
 
-    /* -----------------------------------------------------
-       12. BADGE COMPONENT
-    ----------------------------------------------------- */
+  }
 
-    badge(label, type = "default") {
+  closeSidebar() {
 
-        const allowed = [
-            "default",
-            "success",
-            "danger",
-            "warning",
-            "info",
-            "gold"
-        ];
+    const sidebar = this.elements['sidebar'];
 
-        if (!allowed.includes(type)) {
-            type = "default";
-        }
+    const overlay = this.elements['sidebar-overlay'];
 
-        return this.createElement(
-            "span",
-            {
-                className: `badge badge-${type}`,
-                text: label
-            }
-        );
+    if (sidebar) {
+
+      sidebar.classList.remove('mobile-open');
 
     }
 
+    if (overlay) {
 
-    /* -----------------------------------------------------
-       13. CARD COMPONENT
-    ----------------------------------------------------- */
+      overlay.classList.remove('active');
 
-    card(options = {}) {
-
-        const card = this.createElement(
-            "section",
-            {
-                className: [
-                    "card",
-                    options.className || ""
-                ].filter(Boolean).join(" ")
-            }
-        );
-
-        if (options.title || options.subtitle) {
-
-            const header = this.createElement(
-                "header",
-                {
-                    className: "card-header"
-                }
-            );
-
-            const heading = this.createElement(
-                "div",
-                {
-                    className: "card-heading"
-                }
-            );
-
-            if (options.title) {
-
-                heading.appendChild(
-                    this.createElement("h3", {
-                        className: "card-title",
-                        text: options.title
-                    })
-                );
-
-            }
-
-            if (options.subtitle) {
-
-                heading.appendChild(
-                    this.createElement("p", {
-                        className: "card-subtitle",
-                        text: options.subtitle
-                    })
-                );
-
-            }
-
-            header.appendChild(heading);
-
-            if (options.headerAction instanceof Node) {
-                header.appendChild(options.headerAction);
-            }
-
-            card.appendChild(header);
-
-        }
-
-        const body = this.createElement(
-            "div",
-            {
-                className: "card-body"
-            }
-        );
-
-        if (options.content instanceof Node) {
-            body.appendChild(options.content);
-        }
-
-        card.appendChild(body);
-
-        return card;
+      overlay.setAttribute('aria-hidden', 'true');
 
     }
 
+    document.body.classList.remove('sidebar-open');
 
-    /* -----------------------------------------------------
-       14. EMPTY STATE
-    ----------------------------------------------------- */
+  }
 
-    emptyState(options = {}) {
+  toggleSidebarCollapse() {
 
-        const container = this.createElement(
-            "div",
-            {
-                className: "empty-state"
-            }
-        );
+    const sidebar = this.elements['sidebar'];
 
-        const icon = this.createElement(
-            "div",
-            {
-                className: "empty-state-icon",
-                text: options.icon || "◇"
-            }
-        );
+    if (!sidebar) return;
 
-        const title = this.createElement(
-            "h3",
-            {
-                className: "empty-state-title",
-                text: options.title || "No Data Available"
-            }
-        );
+    const collapsed = sidebar.classList.toggle('collapsed');
 
-        const description = this.createElement(
-            "p",
-            {
-                className: "empty-state-description",
-                text: options.description ||
-                    "There is currently no information to display."
-            }
-        );
+    try {
 
-        container.append(
-            icon,
-            title,
-            description
-        );
+      localStorage.setItem(
+        window.ASP_CONFIG.STORAGE.SIDEBAR,
+        collapsed ? 'collapsed' : 'expanded'
+      );
 
-        if (options.action) {
+    } catch (error) {
 
-            container.appendChild(
-                this.button(options.action)
-            );
-
-        }
-
-        return container;
+      console.warn(
+        '[ASP INSIGHT] Sidebar preference unavailable.',
+        error.message
+      );
 
     }
 
+    this.announce(
+      collapsed ? 'Sidebar collapsed.' : 'Sidebar expanded.'
+    );
 
-    /* -----------------------------------------------------
-       15. LOADING INDICATOR
-    ----------------------------------------------------- */
+  }
 
-    loader(options = {}) {
+  restoreSidebarState() {
 
-        const container = this.createElement(
-            "div",
-            {
-                className: `loading-state ${options.className || ""}`
-            }
-        );
+    try {
 
-        const spinner = this.createElement(
-            "div",
-            {
-                className: "loading-spinner",
-                attributes: {
-                    role: "status",
-                    "aria-label": "Loading"
-                }
-            }
-        );
+      const state = localStorage.getItem(
+        window.ASP_CONFIG.STORAGE.SIDEBAR
+      );
 
-        container.appendChild(spinner);
+      if (state === 'collapsed') {
 
-        if (options.message) {
+        this.elements['sidebar']?.classList.add('collapsed');
 
-            container.appendChild(
-                this.createElement("p", {
-                    className: "loading-message",
-                    text: options.message
-                })
-            );
+      }
 
-        }
+    } catch (error) {
 
-        return container;
+      console.warn(
+        '[ASP INSIGHT] Unable to restore sidebar state.',
+        error.message
+      );
 
     }
 
+  }
 
-    /* -----------------------------------------------------
-       16. SKELETON LOADER
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   10. NOTIFICATION DRAWER
+------------------------------------------------------------ */
 
-    skeleton(options = {}) {
+  openNotifications() {
 
-        const count = Math.max(
-            1,
-            Math.min(
-                Number(options.count) || 1,
-                30
-            )
-        );
+    const drawer = this.elements['notification-drawer'];
 
-        const container = this.createElement(
-            "div",
-            {
-                className: options.className ||
-                    "skeleton-container"
-            }
-        );
+    if (!drawer) return;
 
-        for (let index = 0; index < count; index++) {
+    drawer.classList.add('open');
 
-            container.appendChild(
-                this.createElement(
-                    "div",
-                    {
-                        className: `skeleton skeleton-${options.type || "text"}`
-                    }
-                )
-            );
+    drawer.setAttribute('aria-hidden', 'false');
 
-        }
+  }
 
-        return container;
+  closeNotifications() {
 
-    }
+    const drawer = this.elements['notification-drawer'];
 
+    if (!drawer) return;
 
-    /* -----------------------------------------------------
-       17. PROGRESS BAR
-    ----------------------------------------------------- */
+    drawer.classList.remove('open');
 
-    progress(options = {}) {
+    drawer.setAttribute('aria-hidden', 'true');
 
-        const value = Math.max(
-            0,
-            Math.min(
-                Number(options.value) || 0,
-                100
-            )
-        );
+  }
 
-        const container = this.createElement(
-            "div",
-            {
-                className: "progress-container"
-            }
-        );
+  addNotification(notification = {}) {
 
-        const track = this.createElement(
-            "div",
-            {
-                className: "progress-track",
-                attributes: {
-                    role: "progressbar",
-                    "aria-valuemin": "0",
-                    "aria-valuemax": "100",
-                    "aria-valuenow": String(value)
-                }
-            }
-        );
+    const item = {
 
-        const fill = this.createElement(
-            "div",
-            {
-                className: `progress-fill ${options.color || ""}`
-            }
-        );
+      id: `notification-${Date.now()}-${this.notifications.length}`,
 
-        fill.style.width = `${value}%`;
+      title: String(notification.title || 'Notification'),
 
-        track.appendChild(fill);
+      message: String(notification.message || ''),
 
-        container.appendChild(track);
+      type: String(notification.type || 'info'),
 
-        if (options.showValue) {
+      timestamp: new Date().toISOString(),
 
-            container.appendChild(
-                this.createElement("span", {
-                    className: "progress-value",
-                    text: `${value}%`
-                })
-            );
+      read: false
 
-        }
+    };
 
-        return container;
+    this.notifications.unshift(item);
+
+    this.renderNotifications();
+
+    window.dispatchEvent(
+
+      new CustomEvent('asp:notification', {
+
+        detail: item
+
+      })
+
+    );
+
+    return item;
+
+  }
+
+  renderNotifications() {
+
+    const container = this.elements['notification-list'];
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    if (!this.notifications.length) {
+
+      const empty = document.createElement('div');
+
+      empty.className = 'notification-empty';
+
+      const title = document.createElement('strong');
+
+      title.textContent = 'No notifications';
+
+      const description = document.createElement('p');
+
+      description.textContent =
+        'Your workspace notifications will appear here.';
+
+      empty.append(title, description);
+
+      container.appendChild(empty);
+
+      return;
 
     }
 
+    this.notifications.forEach(item => {
 
-    /* -----------------------------------------------------
-       18. DROPDOWN COMPONENT
-    ----------------------------------------------------- */
+      const article = document.createElement('article');
 
-    dropdown(options = {}) {
+      article.className = 'notification-item';
 
-        const container = this.createElement(
-            "div",
-            {
-                className: "dropdown"
-            }
-        );
+      if (!item.read) {
 
-        const trigger = this.button({
-            label: options.label || "Options",
-            variant: "secondary",
-            className: "dropdown-trigger"
-        });
+        article.classList.add('unread');
 
-        const menu = this.createElement(
-            "div",
-            {
-                className: "dropdown-menu",
-                attributes: {
-                    role: "menu"
-                }
-            }
-        );
+      }
 
-        (options.items || []).forEach(item => {
+      const title = document.createElement('strong');
 
-            const button = this.createElement(
-                "button",
-                {
-                    className: "dropdown-item",
-                    text: item.label,
-                    attributes: {
-                        type: "button",
-                        role: "menuitem"
-                    }
-                }
-            );
+      title.textContent = item.title;
 
-            if (item.disabled) {
-                button.disabled = true;
-            }
+      const message = document.createElement('p');
 
-            button.addEventListener("click", () => {
+      message.textContent = item.message;
 
-                if (typeof item.onClick === "function") {
-                    item.onClick();
-                }
+      const time = document.createElement('small');
 
-                menu.classList.remove("open");
+      time.textContent = new Date(
+        item.timestamp
+      ).toLocaleString();
 
-                container.classList.remove("active");
+      article.append(title, message, time);
 
-            });
+      article.addEventListener('click', () => {
 
-            menu.appendChild(button);
+        item.read = true;
 
-        });
+        this.renderNotifications();
 
-        trigger.addEventListener("click", event => {
+      });
 
-            event.stopPropagation();
+      container.appendChild(article);
 
-            const isOpen =
-                menu.classList.contains("open");
+    });
 
-            this.closeAllDropdowns();
+  }
 
-            if (!isOpen) {
+/* ------------------------------------------------------------
+   11. GLOBAL FILTER MANAGEMENT
+------------------------------------------------------------ */
 
-                menu.classList.add("open");
+  getFilters() {
 
-                container.classList.add("active");
+    return {
 
-                this.activeDropdowns.add(menu);
+      platform:
+        this.elements['filter-platform']?.value || 'all',
 
-            }
+      account:
+        this.elements['filter-account']?.value || 'all',
 
-        });
+      contentType:
+        this.elements['filter-content-type']?.value || 'all',
 
-        container.append(
-            trigger,
-            menu
-        );
+      dateRange:
+        this.elements['filter-date-range']?.value || '30d'
 
-        return container;
+    };
 
-    }
+  }
 
+  applyFilters() {
 
-    closeAllDropdowns() {
+    const filters = this.getFilters();
 
-        this.activeDropdowns.forEach(menu => {
-            menu.classList.remove("open");
-        });
+    window.dispatchEvent(
 
-        this.activeDropdowns.clear();
+      new CustomEvent('asp:filters-change', {
 
-        this.$$(".dropdown.active").forEach(dropdown => {
-            dropdown.classList.remove("active");
-        });
+        detail: filters
+
+      })
+
+    );
+
+    this.toast(
+      'Global filters applied.',
+      'success',
+      2000
+    );
+
+    return filters;
+
+  }
+
+  resetFilters() {
+
+    const defaults = window.ASP_CONFIG.DEFAULTS;
+
+    if (this.elements['filter-platform']) {
+
+      this.elements['filter-platform'].value =
+        defaults.PLATFORM;
 
     }
 
+    if (this.elements['filter-account']) {
 
-    /* -----------------------------------------------------
-       19. TABS COMPONENT
-    ----------------------------------------------------- */
-
-    tabs(options = {}) {
-
-        const container = this.createElement(
-            "div",
-            {
-                className: "tabs-component"
-            }
-        );
-
-        const navigation = this.createElement(
-            "div",
-            {
-                className: "tabs-navigation",
-                attributes: {
-                    role: "tablist"
-                }
-            }
-        );
-
-        const content = this.createElement(
-            "div",
-            {
-                className: "tabs-content"
-            }
-        );
-
-        const items = options.items || [];
-
-        const initialIndex = Math.max(
-            0,
-            items.findIndex(
-                item => item.id === options.active
-            )
-        );
-
-        const panels = [];
-
-        const activate = index => {
-
-            items.forEach((item, currentIndex) => {
-
-                const active =
-                    currentIndex === index;
-
-                const tab = navigation.children[currentIndex];
-
-                tab.classList.toggle("active", active);
-
-                tab.setAttribute(
-                    "aria-selected",
-                    String(active)
-                );
-
-                panels[currentIndex].hidden = !active;
-
-            });
-
-            if (typeof options.onChange === "function") {
-                options.onChange(items[index], index);
-            }
-
-        };
-
-        items.forEach((item, index) => {
-
-            const tab = this.createElement(
-                "button",
-                {
-                    className: "tab-button",
-                    text: item.label,
-                    attributes: {
-                        type: "button",
-                        role: "tab",
-                        "aria-selected": "false"
-                    }
-                }
-            );
-
-            const panel = this.createElement(
-                "div",
-                {
-                    className: "tab-panel",
-                    attributes: {
-                        role: "tabpanel"
-                    }
-                }
-            );
-
-            if (item.content instanceof Node) {
-                panel.appendChild(item.content);
-            }
-
-            tab.addEventListener(
-                "click",
-                () => activate(index)
-            );
-
-            navigation.appendChild(tab);
-
-            content.appendChild(panel);
-
-            panels.push(panel);
-
-        });
-
-        container.append(
-            navigation,
-            content
-        );
-
-        if (items.length) {
-            activate(initialIndex);
-        }
-
-        return container;
+      this.elements['filter-account'].value =
+        defaults.ACCOUNT;
 
     }
 
+    if (this.elements['filter-content-type']) {
 
-    /* -----------------------------------------------------
-       20. TABLE COMPONENT
-    ----------------------------------------------------- */
+      this.elements['filter-content-type'].value =
+        defaults.CONTENT_TYPE;
 
-    table(options = {}) {
+    }
 
-        const wrapper = this.createElement(
-            "div",
-            {
-                className: "table-wrapper"
-            }
-        );
+    if (this.elements['filter-date-range']) {
 
-        const table = this.createElement(
-            "table",
-            {
-                className: "data-table"
-            }
-        );
+      this.elements['filter-date-range'].value =
+        defaults.DATE_RANGE;
 
-        const thead = this.createElement("thead");
+    }
 
-        const headerRow = this.createElement("tr");
+    this.applyFilters();
 
-        (options.columns || []).forEach(column => {
+    this.toast(
+      'Filters have been reset.',
+      'success',
+      2000
+    );
 
-            const th = this.createElement(
-                "th",
-                {
-                    text: column.label || column.key
-                }
-            );
+  }
 
-            if (column.align) {
-                th.style.textAlign = column.align;
-            }
+/* ------------------------------------------------------------
+   12. PROFILE MENU
+------------------------------------------------------------ */
 
-            headerRow.appendChild(th);
+  toggleProfileMenu() {
 
-        });
+    const existing = document.getElementById(
+      'asp-profile-menu'
+    );
 
-        thead.appendChild(headerRow);
+    if (existing) {
 
-        const tbody = this.createElement("tbody");
+      existing.remove();
 
-        const rows = options.data || [];
+      return;
 
-        rows.forEach(row => {
+    }
 
-            const tr = this.createElement("tr");
+    const trigger = this.elements['profile-trigger'];
 
-            (options.columns || []).forEach(column => {
+    if (!trigger) return;
 
-                const td = this.createElement("td");
+    const menu = document.createElement('div');
 
-                const value = row[column.key];
+    menu.id = 'asp-profile-menu';
 
-                if (typeof column.render === "function") {
+    menu.className = 'profile-menu';
 
-                    const rendered = column.render(
-                        value,
-                        row
-                    );
+    menu.setAttribute('role', 'menu');
 
-                    if (rendered instanceof Node) {
-                        td.appendChild(rendered);
-                    } else {
-                        td.textContent = String(rendered ?? "");
-                    }
+    const options = [
 
-                } else {
+      {
+        label: 'Administrator',
+        action: () => {
 
-                    td.textContent = String(value ?? "");
-
-                }
-
-                tr.appendChild(td);
-
-            });
-
-            tbody.appendChild(tr);
-
-        });
-
-        if (!rows.length) {
-
-            const tr = this.createElement("tr");
-
-            const td = this.createElement(
-                "td",
-                {
-                    text: options.emptyMessage ||
-                        "No records found."
-                }
-            );
-
-            td.colSpan = Math.max(
-                1,
-                options.columns?.length || 1
-            );
-
-            tr.appendChild(td);
-
-            tbody.appendChild(tr);
+          this.toast(
+            'Administrator profile is currently displayed.',
+            'info'
+          );
 
         }
 
-        table.append(
-            thead,
-            tbody
-        );
+      },
 
-        wrapper.appendChild(table);
+      {
+        label: 'Settings',
+        action: () => {
 
-        return wrapper;
+          window.ASP_ROUTER.navigate('settings');
 
-    }
+        }
 
+      }
 
-    /* -----------------------------------------------------
-       21. PAGINATION
-    ----------------------------------------------------- */
+    ];
 
-    pagination(options = {}) {
+    options.forEach(option => {
 
-        const total = Math.max(
-            0,
-            Number(options.total) || 0
-        );
+      const button = document.createElement('button');
 
-        const pageSize = Math.max(
-            1,
-            Number(options.pageSize) || 25
-        );
+      button.type = 'button';
 
-        const totalPages = Math.max(
-            1,
-            Math.ceil(total / pageSize)
-        );
+      button.textContent = option.label;
 
-        let currentPage = Math.min(
-            totalPages,
-            Math.max(
-                1,
-                Number(options.page) || 1
-            )
-        );
+      button.setAttribute('role', 'menuitem');
 
-        const container = this.createElement(
-            "div",
-            {
-                className: "pagination"
-            }
-        );
+      button.addEventListener('click', () => {
 
-        const info = this.createElement(
-            "span",
-            {
-                className: "pagination-info"
-            }
-        );
+        option.action();
 
-        const controls = this.createElement(
-            "div",
-            {
-                className: "pagination-controls"
-            }
-        );
+        menu.remove();
 
-        const update = () => {
+      });
 
-            const start = total
-                ? (currentPage - 1) * pageSize + 1
-                : 0;
+      menu.appendChild(button);
 
-            const end = Math.min(
-                currentPage * pageSize,
-                total
-            );
+    });
 
-            info.textContent =
-                `${start}-${end} of ${total}`;
+    trigger.parentElement?.appendChild(menu);
 
-            controls.replaceChildren();
+  }
 
-            const previous = this.button({
-                label: "Previous",
-                variant: "secondary",
-                size: "small",
-                disabled: currentPage <= 1,
-                onClick: () => {
-                    changePage(currentPage - 1);
-                }
-            });
+/* ------------------------------------------------------------
+   13. KEYBOARD SHORTCUTS
+------------------------------------------------------------ */
 
-            const next = this.button({
-                label: "Next",
-                variant: "secondary",
-                size: "small",
-                disabled: currentPage >= totalPages,
-                onClick: () => {
-                    changePage(currentPage + 1);
-                }
-            });
+  bindKeyboardShortcuts() {
 
-            const pageLabel = this.createElement(
-                "span",
-                {
-                    className: "pagination-current",
-                    text: `${currentPage} / ${totalPages}`
-                }
-            );
+    document.addEventListener('keydown', event => {
 
-            controls.append(
-                previous,
-                pageLabel,
-                next
-            );
+      const key = event.key.toLowerCase();
 
-        };
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        key === 'k'
+      ) {
 
-        const changePage = page => {
+        event.preventDefault();
 
-            currentPage = Math.min(
-                totalPages,
-                Math.max(1, page)
-            );
+        this.openSearch();
 
-            update();
+      }
 
-            if (typeof options.onChange === "function") {
-                options.onChange(currentPage);
-            }
+      if (key === 'escape') {
 
-        };
+        this.closeSidebar();
 
-        container.append(
-            info,
-            controls
-        );
+        this.closeNotifications();
 
-        update();
+        document.getElementById('asp-profile-menu')?.remove();
 
-        return container;
+      }
 
-    }
+    });
 
+  }
 
-    /* -----------------------------------------------------
-       22. GLOBAL EVENTS
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   14. GLOBAL CLICK EVENTS
+------------------------------------------------------------ */
 
-    bindGlobalEvents() {
+  bindGlobalEvents() {
 
-        document.addEventListener(
-            "click",
-            event => {
+    document.addEventListener('click', event => {
 
-                if (!event.target.closest(".dropdown")) {
-                    this.closeAllDropdowns();
-                }
+      const closeButton = event.target.closest(
+        '[data-close-dialog]'
+      );
 
-            }
-        );
+      if (closeButton) {
 
-        document.addEventListener(
-            "keydown",
-            event => {
+        this.closeDialog();
 
-                if (event.key === "Escape") {
+      }
 
-                    const modalIds = Array.from(
-                        this.activeModals.keys()
-                    );
+      const profileMenu = document.getElementById(
+        'asp-profile-menu'
+      );
 
-                    if (modalIds.length) {
-                        this.closeModal(
-                            modalIds[modalIds.length - 1]
-                        );
-                    }
+      const profileTrigger = this.elements['profile-trigger'];
 
-                    this.closeAllDropdowns();
+      if (
+        profileMenu &&
+        !profileMenu.contains(event.target) &&
+        !profileTrigger?.contains(event.target)
+      ) {
 
-                }
+        profileMenu.remove();
 
-            }
-        );
+      }
 
-    }
+    });
 
+  }
 
-    /* -----------------------------------------------------
-       23. DESTROY COMPONENT ENGINE
-    ----------------------------------------------------- */
+/* ------------------------------------------------------------
+   15. BUTTON EVENT BINDINGS
+------------------------------------------------------------ */
 
-    destroy() {
+  bindControls() {
 
-        this.closeAllModals();
+    this.elements['mobile-menu']?.addEventListener(
+      'click',
+      () => this.openSidebar()
+    );
 
-        this.closeAllDropdowns();
+    this.elements['sidebar-overlay']?.addEventListener(
+      'click',
+      () => this.closeSidebar()
+    );
 
-        this.toastContainer?.remove();
+    this.elements['sidebar-collapse']?.addEventListener(
+      'click',
+      () => this.toggleSidebarCollapse()
+    );
 
-        this.modalContainer?.remove();
+    this.elements['theme-toggle']?.addEventListener(
+      'click',
+      () => this.toggleTheme()
+    );
 
-        this.activeModals.clear();
+    this.elements['global-search-trigger']?.addEventListener(
+      'click',
+      () => this.openSearch()
+    );
 
-        this.initialized = false;
+    this.elements['notification-trigger']?.addEventListener(
+      'click',
+      () => this.openNotifications()
+    );
 
-    }
+    this.elements['close-notifications']?.addEventListener(
+      'click',
+      () => this.closeNotifications()
+    );
+
+    this.elements['profile-trigger']?.addEventListener(
+      'click',
+      () => this.toggleProfileMenu()
+    );
+
+    this.elements['apply-filters']?.addEventListener(
+      'click',
+      () => this.applyFilters()
+    );
+
+    this.elements['reset-filters']?.addEventListener(
+      'click',
+      () => this.resetFilters()
+    );
+
+    this.elements['command-search']?.addEventListener(
+      'input',
+      event => {
+
+        clearTimeout(this.searchTimer);
+
+        this.searchTimer = window.setTimeout(() => {
+
+          this.renderSearchResults(event.target.value);
+
+        }, window.ASP_CONFIG.UI.SEARCH_DEBOUNCE);
+
+      }
+    );
+
+    this.elements['command-search']?.addEventListener(
+      'keydown',
+      event => {
+
+        if (event.key === 'Escape') {
+
+          this.closeSearch();
+
+        }
+
+      }
+    );
+
+    this.elements['command-dialog']?.addEventListener(
+      'click',
+      event => {
+
+        if (event.target === event.currentTarget) {
+
+          this.closeSearch();
+
+        }
+
+      }
+    );
+
+    this.elements['app-dialog']?.addEventListener(
+      'click',
+      event => {
+
+        if (event.target === event.currentTarget) {
+
+          this.closeDialog();
+
+        }
+
+      }
+    );
+
+  }
+
+/* ------------------------------------------------------------
+   16. APPLICATION INITIALIZATION
+------------------------------------------------------------ */
+
+  init() {
+
+    if (this.initialized) return;
+
+    this.cacheElements();
+
+    this.buildSearchIndex();
+
+    this.applyTheme(this.getSavedTheme(), false);
+
+    this.restoreSidebarState();
+
+    this.bindControls();
+
+    this.bindKeyboardShortcuts();
+
+    this.bindGlobalEvents();
+
+    this.renderNotifications();
+
+    this.refreshIcons();
+
+    this.updateCurrentYear();
+
+    this.initialized = true;
+
+    console.info(
+      '[ASP INSIGHT] UI components initialized successfully.'
+    );
+
+  }
+
+/* ------------------------------------------------------------
+   17. FOOTER YEAR
+------------------------------------------------------------ */
+
+  updateCurrentYear() {
+
+    const element = this.elements['current-year'];
+
+    if (!element) return;
+
+    element.textContent = String(
+      new Date().getFullYear()
+    );
+
+  }
+
+/* ------------------------------------------------------------
+   18. COMPONENT DIAGNOSTICS
+------------------------------------------------------------ */
+
+  getDiagnostics() {
+
+    return {
+
+      initialized: this.initialized,
+
+      searchPages: this.searchIndex.length,
+
+      notifications: this.notifications.length,
+
+      activeToasts: this.elements['toast-container']
+        ?.children.length || 0,
+
+      dialogOpen: Boolean(
+        this.elements['app-dialog']?.open
+      ),
+
+      searchOpen: Boolean(
+        this.elements['command-dialog']?.open
+      ),
+
+      timestamp: new Date().toISOString()
+
+    };
+
+  }
 
 }
 
+/* ------------------------------------------------------------
+   19. GLOBAL COMPONENT INSTANCE
+------------------------------------------------------------ */
 
-/* ---------------------------------------------------------
-   24. GLOBAL COMPONENT INSTANCE
---------------------------------------------------------- */
+window.ASPComponents = ASPComponents;
 
 window.ASP_COMPONENTS = new ASPComponents();
 
-
-/* ---------------------------------------------------------
-   25. INITIALIZATION
---------------------------------------------------------- */
+/* ------------------------------------------------------------
+   20. INITIALIZATION NOTICE
+------------------------------------------------------------ */
 
 console.info(
-    "ASP INSIGHT UI Components Engine Loaded"
+  '[ASP INSIGHT] Component system loaded.'
 );
